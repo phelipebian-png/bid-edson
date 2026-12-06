@@ -68,7 +68,7 @@ textarea{min-height:110px;font-size:13px}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.mini{border:0;border-radius:10px;padding:8px 2px;font:inherit;text-align:center;font-size:11px;font-weight:600;line-height:1.2}.mini b{display:block;font-size:20px}.mini:disabled{opacity:.35}
 .fchip{display:flex;justify-content:space-between;align-items:center;background:var(--azc);color:var(--az);border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:700;width:100%;margin-bottom:10px}
 .lnk{background:none;border:0;color:var(--az);font:inherit;font-size:13px;font-weight:600;padding:6px 6px 0}
-.cx{width:40px;height:40px;border-radius:8px;border:2.5px solid #9fb0c2;background:#fff;color:#fff;font-size:22px;font-weight:900;padding:0}.cx.on{background:var(--vd);border-color:var(--vd)}
+.cx{width:40px;height:40px;border-radius:8px;border:2.5px solid #9fb0c2;background:#fff;color:#fff;font-size:22px;font-weight:900;padding:0}.cx.on{background:var(--vd);border-color:var(--vd)}.cx.ip{background:var(--az2);border-color:var(--az2)}.step.ip{background:var(--azc);border-color:#9ec1ea}.step.ip .ck{background:var(--az2);border-color:var(--az2);font-size:13px}
 .late{color:var(--vm);font-weight:700}
 h2{font-size:16px;margin:18px 0 8px;color:var(--az)}
 </style>
@@ -86,7 +86,7 @@ const KEY="appPai.caminhoes.v1";
 let db=[],S={tela:"dash",rdt:"",rcc:"",id:null,busca:"",fp:"",fcc:"",fet:"",fes:"p",fst:"",fdt:"",fx:"",via:"",ed:null};
 try{db=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){db=[]}
 let memOnly=false;
-const mig=v=>{if(v.etapas&&v.etapas.length===11)v.etapas.splice(9,0,false);if(v.etapas)v.etapas.forEach((x,k)=>{if(x===true){v.etapas[k]=new Date().toISOString().slice(0,10);(v.aprox=v.aprox||{})[k]=1}});return v};
+const mig=v=>{if(v.obs&&!v.notas){v.notas=[{id:"obs0",q:"",quem:"planilha",t:String(v.obs)}];v.obs=""}if(!v.notas)v.notas=[];if(v.etapas&&v.etapas.length===11)v.etapas.splice(9,0,false);if(v.etapas)v.etapas.forEach((x,k)=>{if(x===true){v.etapas[k]=new Date().toISOString().slice(0,10);(v.aprox=v.aprox||{})[k]=1}});return v};
 db.forEach(mig);SEED.forEach(mig);
 const PZ0=[5,10,15,15,20,22,25,25,25,25,28,28];
 let prazos=PZ0.slice();try{const p=JSON.parse(localStorage.getItem("appPai.prazos.v1")||"null");if(Array.isArray(p)&&(p.length===11&&p.splice(9,0,25)),Array.isArray(p)&&p.length===12)prazos=p}catch(e){}
@@ -100,16 +100,31 @@ salvar();
 function salvar(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){memOnly=true}try{sbTrack()}catch(e){}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const hoje=()=>new Date().toISOString().slice(0,10);
+const hoje=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const STQ=9;const aplica=(v,i)=>i!==STQ||v.medicao==="SENSOR";const aplic=v=>ETAPAS.map((_,i)=>i).filter(i=>aplica(v,i));
 const falta=v=>aplic(v).filter(i=>!v.etapas[i]);
 const prog=v=>{const a=aplic(v);return Math.round(a.filter(i=>v.etapas[i]).length/a.length*100)};
 const atras=v=>v.data&&v.data<hoje()&&prog(v)<100;
-const stx=v=>prog(v)===100?"ok":atras(v)?"at":v.etapas.some(Boolean)?"em":"ns";
+let escfg=ETAPAS.map(()=>true);try{const p=JSON.parse(localStorage.getItem("appPai.escfg")||"null");if(Array.isArray(p)&&p.length===ETAPAS.length)escfg=p}catch(e){}
+const esOn=k=>!!escfg[k];
+const esv=(v,k)=>(v.es&&v.es[k])||null;
+const inProc=(v,k)=>{const e=esv(v,k);return aplica(v,k)&&esOn(k)&&!!(e&&e.e&&!e.s)&&!v.etapas[k]};
+const anyProc=v=>ETAPAS.some((_,k)=>inProc(v,k));
+const pad2=n=>String(n).padStart(2,"0");
+function loc(iso){const d=new Date(iso);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes())}
+const fdh=iso=>{if(!iso)return"—";const l=loc(iso);return l.slice(8,10)+"/"+l.slice(5,7)+"/"+l.slice(0,4)+" "+l.slice(11)};
+function esEntrada(v,k){v.es=v.es||{};v.es[k]=v.es[k]||{};v.es[k].e=new Date().toISOString()}
+function esSaida(v,k){const e=esv(v,k);if(!e||!e.e)return false;e.s=new Date().toISOString();setEt(v,k,loc(e.s).slice(0,10));return true}
+function esDesfaz(v,k){const e=esv(v,k);if(!e)return;if(e.s){delete e.s;setEt(v,k,false)}else delete v.es[k];if(v.es&&!Object.keys(v.es).length)delete v.es}
+function esTap(v,k){if(v.etapas[k]){const e=esv(v,k);if(e&&e.s){esDesfaz(v,k);return"Saída desfeita: voltou para em andamento"}setEt(v,k,false);return"Etapa desmarcada"}
+if(inProc(v,k)){esSaida(v,k);return"Saída marcada às "+fdh(esv(v,k).s).slice(11)}esEntrada(v,k);return"Entrada marcada às "+fdh(esv(v,k).e).slice(11)}
+function durMedia(i){const xs=[];db.forEach(v=>{const e=esv(v,i);if(e&&e.e&&e.s){const d=new Date(e.s)-new Date(e.e);if(d>=0)xs.push(d)}});return xs.length>=3?{ms:xs.reduce((a,b)=>a+b,0)/xs.length,n:xs.length}:{ms:0,n:xs.length}}
+const fdur=ms=>ms>=864e5?(ms/864e5).toFixed(1).replace(".",",")+" dias":(ms/36e5).toFixed(1).replace(".",",")+" h";
+const stx=v=>prog(v)===100?"ok":atras(v)?"at":(v.etapas.some(Boolean)||anyProc(v))?"em":"ns";
 const dt=s=>new Date(s+"T12:00:00");
 const addD=(s,n)=>{const t=dt(s);t.setDate(t.getDate()+n);return t.toISOString().slice(0,10)};
 const entre=(a,b)=>Math.round((dt(b)-dt(a))/864e5);
-function inicioInfo(v){if(v.inicio)return{d:v.inicio,modo:"manual",aprox:false,k:-1};let b=null;ETAPAS.forEach((e,k)=>{const c=v.etapas[k];if(typeof c!=="string"||!aplica(v,k))return;const ap=!!(v.aprox&&v.aprox[k]);if(!b||c<b.d||(c===b.d&&b.aprox&&!ap))b={d:c,modo:"auto",aprox:ap,k}});return b}
+function inicioInfo(v){if(v.inicio)return{d:v.inicio,modo:"manual",aprox:false,k:-1};let b=null;ETAPAS.forEach((e,k)=>{const c=v.etapas[k];if(typeof c!=="string"||!aplica(v,k))return;const ap=!!(v.aprox&&v.aprox[k]);if(!b||c<b.d||(c===b.d&&b.aprox&&!ap))b={d:c,modo:"auto",aprox:ap,k}});ETAPAS.forEach((x,k)=>{const e=esv(v,k);if(!e||!e.e||!aplica(v,k))return;const c=loc(e.e).slice(0,10);if(!b||c<b.d||(c===b.d&&b.aprox))b={d:c,modo:"auto",aprox:false,k}});return b}
 function inicioTxt(v){const f=inicioInfo(v);return f?fdata(f.d)+" ("+(f.modo==="manual"?"manual":"automático"+(f.aprox?", aprox.":""))+")":"—"}
 function setEt(v,k,val){if(val===true){v.etapas[k]=hoje();(v.aprox=v.aprox||{})[k]=1}else{v.etapas[k]=val;if(v.aprox)delete v.aprox[k]}}
 function prazo(i){const xs=[];db.forEach(v=>{const f=inicioInfo(v),c=v.etapas[i];if(!f||f.aprox||typeof c!=="string"||(v.aprox&&v.aprox[i])||i===f.k)return;const d=entre(f.d,c);if(d>=0)xs.push(d)});
@@ -121,17 +136,17 @@ function toast(m){const t=document.createElement("div");t.className="toast";t.te
 function hdr(t,sub,back){return `<header><img class="lg" src="logo.png" alt="Lwart"><span class="sy">${chipTxt()}</span>${back?`<button class="back" data-a="voltar">‹ Voltar</button>`:""}<h1>${esc(t)}</h1><p>${esc(sub)}</p></header>`}
 function nav(){const it=[["dash","🏠","Painel"],["lista","🚚","Caminhões"],["novo","+","Novo"],["rel","📄","Relatório"],["backup","💾","Backup"]];
 return `<nav>${it.map(([k,i,l])=>`<button class="${k==="novo"?"add":""} ${S.tela===k?"on":""}" data-a="ir" data-k="${k}"><span>${i}</span>${l}</button>`).join("")}</nav>`}
-const prox=v=>{const f=falta(v);return !f.length?"Concluído":f.length===1?"Falta: "+ETAPAS[f[0]]:"Faltam "+f.length+" etapas"};
+const prox=v=>{const dp=ETAPAS.map((_,k)=>k).filter(k=>inProc(v,k));if(dp.length)return dp.length===1?"Em "+ETAPAS[dp[0]]:"Em "+dp.length+" processos";const f=falta(v);return !f.length?"Concluído":f.length===1?"Falta: "+ETAPAS[f[0]]:"Faltam "+f.length+" etapas"};
 function card(v){const p=prog(v),st=status(v);return `<button class="v" data-a="abrir" data-id="${v.id}">
 <div class="top"><span class="f">Frota ${esc(v.frota||"—")}</span><span><span class="tag p${(v.prio||"P2").slice(1)}">${esc(v.prio||"P2")}</span> <span class="tag t-${st}">${prox(v)}</span></span></div>
-<div class="s">${esc(v.placa||"sem placa")} · ${esc(v.modelo||"—")} · ${esc(v.cc||"—")}</div>
+<div class="s">${esc(v.placa||"sem placa")} · ${esc(v.modelo||"—")} · ${esc(v.cc||"—")}${(v.notas||[]).length?` · <b title="Observações">📝 ${v.notas.length}</b>`:""}</div>
 <div class="pc"><div class="bar ${st==="at"?"at":""}"><i style="width:${p}%"></i></div><b>${p}%</b></div></button>`}
 const norm=s=>String(s??"").trim().toLowerCase();
 const STF=[["prep","Em preparação"],["ns","Não iniciados"],["em","Em andamento"],["at","Atrasados"],["ok","Concluídos"]];
 const stMatch=(v,k)=>!k||(k==="prep"?stx(v)!=="ok":stx(v)===k);
 function filtrar(){const b=norm(S.busca);return db.slice().sort((a,c)=>(prog(a)===100)-(prog(c)===100)||(a.prio||"P9").localeCompare(c.prio||"P9")||(a.data||"9").localeCompare(c.data||"9")).filter(v=>
-(!b||norm([v.frota,v.chassi,v.placa,v.modelo,v.cc].join(" ")).includes(b))&&(!S.fp||norm(v.prio)===norm(S.fp))&&(!S.fcc||norm(v.cc)===norm(S.fcc))
-&&(S.fet===""||(aplica(v,+S.fet)&&(S.fes==="f"?!!v.etapas[S.fet]:!v.etapas[S.fet])))&&stMatch(v,S.fst)
+(!b||norm([v.frota,v.chassi,v.placa,v.modelo,v.cc,...(v.notas||[]).map(n=>n.t)].join(" ")).includes(b))&&(!S.fp||norm(v.prio)===norm(S.fp))&&(!S.fcc||norm(v.cc)===norm(S.fcc))
+&&(S.fet===""||(aplica(v,+S.fet)&&(S.fes==="f"?!!v.etapas[S.fet]:S.fes==="a"?inProc(v,+S.fet):!v.etapas[S.fet])))&&stMatch(v,S.fst)
 &&(!S.fdt||(S.fdt==="sem"?!v.data:v.data===S.fdt))&&(!S.fx||stx(v)===S.fx))}
 const nFiltros=()=>[S.busca,S.fp,S.fcc,S.fet,S.fst,S.fdt,S.fx].filter(x=>x!==""&&x!=null).length;
 function lista(){const l=filtrar(),nf=nFiltros(),ccs=[...new Set([...CCS,...db.map(v=>v.cc).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,"pt")),prs=[...new Set(["P0","P1","P2",...db.map(v=>v.prio).filter(Boolean)])].sort();
@@ -141,7 +156,7 @@ return hdr("Caminhões",`${l.length} de ${db.length}`,!!S.via)+`<main>${nf?`<but
 <select data-a="f" data-f="fst"><option value="">Situação (todas)</option>${STF.map(([k,t])=>`<option value="${k}" ${S.fst===k?"selected":""}>${t}</option>`).join("")}</select></div>
 <div class="row"><select data-a="f" data-f="fcc"><option value="">CC Entrega (todos)</option>${ccs.map(x=>`<option ${S.fcc===x?"selected":""}>${esc(x)}</option>`).join("")}</select>
 <select data-a="f" data-f="fet"><option value="">Etapa (todas)</option>${ETAPAS.map((x,i)=>`<option value="${i}" ${S.fet===String(i)?"selected":""}>${esc(x)}</option>`).join("")}</select></div>
-${S.fet!==""?`<div class="chips" style="margin:0 0 10px"><button class="chip ${S.fes==="p"?"on":""}" data-a="fes" data-v="p">Pendente nesta etapa</button><button class="chip ${S.fes==="f"?"on":""}" data-a="fes" data-v="f">Feita nesta etapa</button></div>`:""}
+${S.fet!==""?`<div class="chips" style="margin:0 0 10px"><button class="chip ${S.fes==="p"?"on":""}" data-a="fes" data-v="p">Pendente nesta etapa</button><button class="chip ${S.fes==="a"?"on":""}" data-a="fes" data-v="a" style="${esOn(+S.fet)?"":"display:none"}">Dentro agora</button><button class="chip ${S.fes==="f"?"on":""}" data-a="fes" data-v="f">Feita nesta etapa</button></div>`:""}
 ${l.length?l.map(card).join(""):`<div class="empty">Nenhum caminhão com esses filtros.<br>${S.fet!==""&&S.fst==="ok"&&S.fes==="p"?"Veículo concluído não tem etapa pendente. Troque para <b>Feita nesta etapa</b>.":""}</div>`}</main>`+nav()}
 function chips(f,opts,cur){return `<div class="chips">${opts.map(o=>`<button type="button" class="chip ${cur===o?"on":""}" data-a="chip" data-f="${f}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`}
 function sel(f,opts,cur){return `<select data-f="${f}"><option value="">Selecione</option>${opts.map(o=>`<option ${cur===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`}
@@ -166,18 +181,26 @@ return hdr(novo?"Novo caminhão":"Editar caminhão","Dados do cadastro",!novo)+`
 <label>CC Planejado</label><input data-f="ccPlan" list="dl-cc" value="${esc(v.ccPlan)}">
 <label>Implementadora</label><input data-f="impl" value="${esc(v.impl)}">
 <label>Entrega à implementadora</label><input type="date" data-f="entImpl" value="${esc(v.entImpl)}">
-<label>Observação</label><textarea data-f="obs" style="min-height:70px;font-size:16px">${esc(v.obs)}</textarea>
 <button class="btn" data-a="salvarv">Salvar caminhão</button></main>`+nav()}
 function pzTxt(v,i){const f=inicioInfo(v);if(!f)return "Pendente";const p=prazo(i),lim=addD(f.d,p.d),late=lim<hoje();
 return `Pendente · <span class="${late?"late":""}">${late?"Passou do prazo: ":"Meta: "}${fdata(lim)}</span> (${p.calc?"média de "+p.n+" veículos, "+p.d+" dias":"prazo padrão, "+p.d+" dias"})`}
+function stepES(v,i){const e=esv(v,i),done=!!v.etapas[i],pr=inProc(v,i),dm=durMedia(i);
+const prev=pr?(dm.n?" · previsão de saída "+fdh(new Date(+new Date(e.e)+dm.ms).toISOString())+" (média "+fdur(dm.ms)+", "+dm.n+" veículos)":" · ainda sem média de tempo"):"";
+const info=done?(e&&e.e?"Entrada "+fdh(e.e)+" · Saída "+fdh(e.s):(v.etapas[i]===true?"Concluída":"Concluída em "+fdata(v.etapas[i])+(v.aprox&&v.aprox[i]?" (aprox.)":""))):pr?"Dentro desde "+fdh(e.e)+prev:pzTxt(v,i);
+const bt=done?`<button class="chip" data-a="esundo" data-i="${i}">Desfazer saída</button>`:pr?`<button class="chip on" style="background:var(--vd);border-color:var(--vd)" data-a="esout" data-i="${i}">Marcar saída</button><button class="chip" data-a="esundo" data-i="${i}">Desfazer entrada</button>`:`<button class="chip on" data-a="esin" data-i="${i}">Marcar entrada</button>`;
+return `<div style="margin-bottom:10px"><div class="step ${done?"ok":pr?"ip":""}" style="margin:0"><span class="ck">${done?"✓":pr?"▶":""}</span><span><b>${esc(ETAPAS[i])}</b><small>${info}</small></span></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">${bt}${e&&e.e?`<button class="lnk" style="padding:0" data-a="esfix" data-i="${i}">Corrigir data e hora</button>`:done?`<button class="lnk" style="padding:0" data-a="etdata" data-i="${i}">Alterar data de conclusão</button>`:""}</div></div>`}
+const notasOrd=v=>(v.notas||[]).slice().sort((a,b)=>String(b.q||"").localeCompare(String(a.q||"")));
+function notasUI(v){const l=notasOrd(v);return `<div class="info" style="display:block"><textarea id="nota" placeholder="Anote aqui qualquer situação adversa, imprevisto etc." style="min-height:70px;font-size:16px"></textarea><button class="btn" style="margin-top:8px;padding:12px" data-a="notaadd">Adicionar observação</button>${l.length?l.map(n=>`<div style="border-top:1px solid #e3e8ee;margin-top:10px;padding-top:8px"><small style="color:var(--cz)">${n.q?fdh(n.q):"Da planilha"}${n.quem&&n.quem!=="planilha"?" · "+esc(n.quem):""}</small><div style="white-space:pre-wrap;font-size:15px;margin:3px 0">${esc(n.t)}</div><button class="lnk" data-a="notadel" data-id="${esc(n.id)}">Apagar</button></div>`).join(""):`<p style="font-size:13px;color:var(--cz);margin:10px 0 0">Nenhuma observação ainda.</p>`}</div>`}
 function detalhe(){const v=db.find(x=>x.id===S.id);if(!v){S.tela="lista";return lista()}
 const p=prog(v),st=status(v);
 return hdr(`Frota ${v.frota||"—"}`,`${v.placa||"sem placa"} · ${stTxt[st]}`,true)+`<main>
 <div class="pc"><div class="bar ${st==="at"?"at":""}"><i style="width:${p}%"></i></div><b>${p}%</b></div>
-<div class="info">${[["Chassi",v.chassi],["Placa",v.placa],["Marca",v.marca],["Tipo",v.tipo],["Modelo",v.modelo],["Medição",v.medicao],["CC Entrega",v.cc],["Prioridade",v.prio],["Início",inicioTxt(v)],["Liberação",fdata(v.data)],["CC Planejado",v.ccPlan],["Implementadora",v.impl],["Entrega à implementadora",fdata(v.entImpl)],["Entrega efetiva",fdata(v.efetiva)],["Documentação (status)",v.docStatus],["Observação",v.obs]].map(([a,b])=>`<div><small>${a}</small><b>${esc(b||"—")}</b></div>`).join("")}</div>
+<div class="info">${[["Chassi",v.chassi],["Placa",v.placa],["Marca",v.marca],["Tipo",v.tipo],["Modelo",v.modelo],["Medição",v.medicao],["CC Entrega",v.cc],["Prioridade",v.prio],["Início",inicioTxt(v)],["Liberação",fdata(v.data)],["CC Planejado",v.ccPlan],["Implementadora",v.impl],["Entrega à implementadora",fdata(v.entImpl)],["Entrega efetiva",fdata(v.efetiva)],["Documentação (status)",v.docStatus]].map(([a,b])=>`<div><small>${a}</small><b>${esc(b||"—")}</b></div>`).join("")}</div>
 <div class="info" style="display:block"><b>Data de início</b><p style="font-size:13px;color:var(--cz);margin:4px 0 8px">${v.inicio?"Definida à mão.":(inicioInfo(v)?"Automática: é a data da primeira etapa concluída ("+esc(ETAPAS[inicioInfo(v).k])+(inicioInfo(v).aprox?", data aproximada da importação":"")+").":"Automática: será a data da primeira etapa que você marcar.")}</p><input type="date" id="ini" value="${esc(v.inicio||"")}"><button class="btn sec" style="margin-top:8px;padding:12px" data-a="inisalvar">Definir início manual</button>${v.inicio?`<button class="lnk" data-a="iniauto">Voltar ao automático</button>`:""}</div>
+<h2>Observações${(v.notas||[]).length?" ("+v.notas.length+")":""}</h2>
+${notasUI(v)}
 <h2>Etapas do processo</h2>
-${ETAPAS.map((e,i)=>!aplica(v,i)?`<div class="step" style="opacity:.45;margin-bottom:8px"><span class="ck"></span><span><b>${esc(e)}</b><small>Não se aplica (só medição por sensor)</small></span></div>`:`<div style="margin-bottom:8px"><button class="step ${v.etapas[i]?"ok":""}" style="margin:0" data-a="etapa" data-i="${i}"><span class="ck">${v.etapas[i]?"✓":""}</span><span><b>${esc(e)}</b><small>${v.etapas[i]?(v.etapas[i]===true?"Concluída":"Concluída em "+fdata(v.etapas[i])+(v.aprox&&v.aprox[i]?" (aprox.)":"")):pzTxt(v,i)}</small></span></button>${v.etapas[i]?`<button class="lnk" data-a="etdata" data-i="${i}">Alterar data de conclusão</button>`:""}</div>`).join("")}
+${ETAPAS.map((e,i)=>!aplica(v,i)?`<div class="step" style="opacity:.45;margin-bottom:8px"><span class="ck"></span><span><b>${esc(e)}</b><small>Não se aplica (só medição por sensor)</small></span></div>`:esOn(i)?stepES(v,i):`<div style="margin-bottom:8px"><button class="step ${v.etapas[i]?"ok":""}" style="margin:0" data-a="etapa" data-i="${i}"><span class="ck">${v.etapas[i]?"✓":""}</span><span><b>${esc(e)}</b><small>${v.etapas[i]?(v.etapas[i]===true?"Concluída":"Concluída em "+fdata(v.etapas[i])+(v.aprox&&v.aprox[i]?" (aprox.)":"")):pzTxt(v,i)}</small></span></button>${v.etapas[i]?`<button class="lnk" data-a="etdata" data-i="${i}">Alterar data de conclusão</button>`:""}</div>`).join("")}
 <button class="btn sec" data-a="editar">Editar dados</button>
 <button class="btn red" data-a="excluir">Excluir caminhão</button></main>`+nav()}
 function bar(l,val,max,sub,cls){const p=max?Math.round(val/max*100):0;return `<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(l)}</span><b>${sub??val}</b></div><div class="bar ${cls||""}"><i style="width:${p}%"></i></div></div>`}
@@ -190,6 +213,10 @@ return ds.map(d=>{const a=db.filter(v=>(v.data||"sem")===d),c=x=>a.filter(v=>stx
 const b=(x,l,cl)=>`<button class="mini ${cl}" data-a="fdt" data-d="${d}" data-x="${x}" ${c(x)?"":"disabled"}><b>${c(x)}</b>${l}</button>`;
 return `<div class="v" style="cursor:default"><button style="all:unset;display:flex;justify-content:space-between;width:100%" data-a="fdt" data-d="${d}" data-x=""><b class="f" style="font-size:17px">${d==="sem"?"Sem data":fdata(d)}</b><span><b>${em}</b> em preparação · ${a.length} no total ›</span></button>
 <div class="g4">${b("ns","Não iniciados","c-cz")}${b("em","Em andamento","c-az")}${b("at","Atrasados","c-vm")}${b("ok","Concluídos","c-vd")}</div></div>`}).join("")}
+function dentroUI(){const l=ETAPAS.map((e,k)=>[e,k,db.filter(v=>inProc(v,k)).length]).filter(x=>x[2]);
+return `<h2>Dentro dos processos agora</h2>`+(l.length?l.map(([e,k,c])=>`<button style="all:unset;display:flex;justify-content:space-between;width:100%;cursor:pointer;margin:8px 0;font-size:14px" data-a="dentro" data-i="${k}"><span>${esc(e)}</span><span style="color:var(--az2)"><b>${c}</b> veículo${c>1?"s":""} ›</span></button>`).join(""):`<div class="empty" style="padding:12px">Nenhum veículo dentro de um processo agora.</div>`)}
+function esUI(){return `<h2>Entrada e saída por etapa</h2><p style="font-size:13px;color:var(--cz);margin:0 0 8px">Nas etapas marcadas, a etapa só conclui quando a entrada e a saída são marcadas, cada uma com data e hora. Desmarque as etapas em que um toque só basta.</p>
+${ETAPAS.map((e,i)=>`<div style="display:flex;align-items:center;gap:12px;margin:8px 0"><button class="cx ${esOn(i)?"on":""}" style="width:34px;height:34px;font-size:18px;flex:none" data-a="estog" data-i="${i}">${esOn(i)?"✓":""}</button><div style="font-size:14px;flex:1"><b>${esc(e)}</b>${esOn(i)&&durMedia(i).n?`<br><small style="color:var(--cz)">Tempo médio dentro: ${fdur(durMedia(i).ms)} (${durMedia(i).n} veículos)</small>`:""}</div></div>`).join("")}`}
 function prazosUI(){return `<h2>Prazo por etapa (dias desde o início do veículo)</h2><p style="font-size:13px;color:var(--cz);margin:0 0 8px">O prazo padrão é uma estimativa inicial, ajuste como quiser. O início de cada veículo é a data da primeira etapa concluída. Quando houver 3 ou mais veículos com data de conclusão registrada no app, o prazo passa a ser a média real. Datas aproximadas de importação não entram na média.</p>
 ${ETAPAS.map((e,i)=>{const p=prazo(i);return `<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><div style="flex:1;font-size:14px"><b>${esc(e)}</b><br><small style="color:var(--cz)">${p.calc?"Em uso: média real "+p.d+" dias ("+p.n+" veículos)":"Em uso: padrão"+(p.n?" ("+p.n+" com data, faltam "+(3-p.n)+")":" (sem dados reais ainda)")}</small></div><input id="pz${i}" type="number" inputmode="numeric" style="width:84px" value="${prazos[i]}"></div>`}).join("")}
 <button class="btn sec" data-a="pzsalvar">Salvar prazos padrão</button>`}
@@ -212,39 +239,41 @@ ${sd?`<p style="font-size:13px;color:var(--cz);margin:-4px 0 8px">${sd} veículo
 <h2>Prioridade de atenção</h2>${urg.length?urg.map(card).join(""):`<div class="empty">Nenhum caminhão pendente.<br>Toque em <b>+ Novo</b> para cadastrar.</div>`}
 <h2>Em preparação por data de liberação</h2><p style="font-size:13px;color:var(--cz);margin:0 0 6px">${n-lib} veículos em preparação. Toque para ver a lista.</p>${porData()}
 <h2>Meta por semana (liberados / previstos)</h2>${sk.length?sk.map(k=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>Semana de ${fdata(k)}</span><span><b>${sem[k].ok}</b> / ${sem[k].n}</span></div><div class="bar" style="width:${sem[k].n/smx*100}%;min-width:14px;background:#cfd9e5"><i style="width:${sem[k].ok/sem[k].n*100}%"></i></div></div>`).join(""):'<div class="empty">Sem datas de liberação.</div>'}
-<h2>Veículos pendentes por etapa</h2>${pend.map(([e,f,t],i)=>`<button style="all:unset;display:block;width:100%;cursor:pointer;margin:9px 0" data-a="pend" data-i="${i}"><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:14px"><span>${esc(e)}</span><span><b>${f} / ${t}</b> <small style="color:${t-f?"var(--vm)":"#1d7a39"}">${t-f?"faltam "+(t-f):"completo"}</small></span></div><div class="bar" style="margin-top:4px"><i style="width:${t?Math.round(f/t*100):0}%"></i></div></button>`).join("")}
+${dentroUI()}<h2>Veículos pendentes por etapa</h2>${pend.map(([e,f,t],i)=>`<button style="all:unset;display:block;width:100%;cursor:pointer;margin:9px 0" data-a="pend" data-i="${i}"><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:14px"><span>${esc(e)}</span><span><b>${f} / ${t}</b> <small style="color:${t-f?"var(--vm)":"#1d7a39"}">${t-f?"faltam "+(t-f):"completo"}</small>${(c=>c?` <small style="color:var(--az2)">· ${c} dentro</small>`:"")(db.filter(v=>inProc(v,i)).length)}</span></div><div class="bar" style="margin-top:4px"><i style="width:${t?Math.round(f/t*100):0}%"></i></div></button>`).join("")}
 <h2>Por prioridade (liberados / total)</h2>${stk(grp(v=>v.prio))}
 <h2>Por tipo de medição</h2>${stk(grp(v=>v.medicao))}
 <h2>Por CC Entrega</h2>${stk(grp(v=>v.cc))}
 <h2>Atrasados</h2>${at.length?at.slice(0,15).map(card).join(""):'<div class="empty">Nenhum atrasado.</div>'}
-${prazosUI()}<h2>Meta de veículos a liberar</h2><p style="font-size:14px;color:var(--cz);margin:0 0 8px">Deixe vazio para usar todos os cadastrados (${n}).</p>
+${esUI()}${prazosUI()}<h2>Meta de veículos a liberar</h2><p style="font-size:14px;color:var(--cz);margin:0 0 8px">Deixe vazio para usar todos os cadastrados (${n}).</p>
 <input id="meta" type="number" inputmode="numeric" placeholder="${n}" value="${meta.total||""}"><button class="btn sec" data-a="metasalvar">Salvar meta</button></main>`+nav()}
 const CURTO=["Doc.","ANP","CETEM","Tacógrafo","Implem.","Oficina","Adesivo","Borracharia","Sensor","S. Tanque","Lavador","Rastreador"];
 function matriz(){const g=(S.mx||[]).map(id=>db.find(v=>v.id===id)).filter(Boolean);
 const nm={ns:"Não iniciados",em:"Em andamento",at:"Atrasados"}[S.fx]||"Em preparação";
-return hdr(S.fdt==="sem"?"Sem data de liberação":"Liberação "+fdata(S.fdt),nm+" · "+g.length+" veículos",true)+`<main style="padding:10px 0 0"><p style="font-size:13px;color:var(--cz);margin:0 14px 8px">Toque no quadrado para marcar a etapa como concluída. Deslize para o lado para ver todos os processos.</p>
+return hdr(S.fdt==="sem"?"Sem data de liberação":"Liberação "+fdata(S.fdt),nm+" · "+g.length+" veículos",true)+`<main style="padding:10px 0 0"><p style="font-size:13px;color:var(--cz);margin:0 14px 8px">Toque 1 vez no quadrado para marcar a <b style="color:var(--az2)">entrada ▶</b> e 2 vezes para a <b style="color:#1d7a39">saída ✓</b>. Um novo toque desfaz. Deslize para o lado para ver todos os processos.</p>
 <div id="mxw" style="overflow:auto;max-height:calc(100vh - 230px);border-top:1px solid var(--bd);background:#fff"><table style="border-collapse:separate;border-spacing:0;font-size:12px">
 <thead><tr><th style="position:sticky;left:0;top:0;z-index:3;background:var(--azc);color:var(--az);padding:8px;text-align:left;min-width:92px;border-right:2px solid var(--az)">FROTA</th>${CURTO.map(e=>`<th style="position:sticky;top:0;z-index:2;background:var(--azc);color:var(--az);padding:8px 4px;min-width:64px;border-right:1px solid var(--bd)">${e}</th>`).join("")}</tr></thead><tbody>
-${g.map(v=>`<tr><td style="position:sticky;left:0;z-index:1;background:#fff;padding:8px;border-right:2px solid var(--az);border-top:1px solid var(--bd)"><b style="font-size:15px;color:var(--az)">${esc(v.frota||"—")}</b><br><span style="color:var(--cz)">${esc(v.placa||"")} · ${prog(v)}%</span></td>${ETAPAS.map((e,k)=>!aplica(v,k)?`<td style="text-align:center;padding:6px 4px;border-top:1px solid var(--bd);border-right:1px solid var(--bd);background:#eef1f5;color:#b8c4d1">—</td>`:`<td style="text-align:center;padding:6px 4px;border-top:1px solid var(--bd);border-right:1px solid var(--bd)"><button class="cx ${v.etapas[k]?"on":""}" data-a="mx" data-id="${v.id}" data-i="${k}" aria-label="${esc(e)}">${v.etapas[k]?"✓":""}</button></td>`).join("")}</tr>`).join("")}
+${g.map(v=>`<tr><td style="position:sticky;left:0;z-index:1;background:#fff;padding:8px;border-right:2px solid var(--az);border-top:1px solid var(--bd)"><b style="font-size:15px;color:var(--az)">${esc(v.frota||"—")}</b><br><span style="color:var(--cz)">${esc(v.placa||"")} · ${prog(v)}%</span></td>${ETAPAS.map((e,k)=>!aplica(v,k)?`<td style="text-align:center;padding:6px 4px;border-top:1px solid var(--bd);border-right:1px solid var(--bd);background:#eef1f5;color:#b8c4d1">—</td>`:`<td style="text-align:center;padding:6px 4px;border-top:1px solid var(--bd);border-right:1px solid var(--bd)"><button class="cx ${v.etapas[k]?"on":inProc(v,k)?"ip":""}" data-a="mx" data-id="${v.id}" data-i="${k}" aria-label="${esc(e)}">${v.etapas[k]?"✓":inProc(v,k)?"▶":""}</button></td>`).join("")}</tr>`).join("")}
 </tbody></table></div></main>`+nav()}
+function etTxt(v,i){const e=esv(v,i);if(e&&e.e)return "Entrada "+fdh(e.e)+(e.s?" | Saída "+fdh(e.s):" | dentro agora");return v.etapas[i]?(v.etapas[i]===true?"Sim":fdata(v.etapas[i])):"Não"}
 function relModel(){const G=db.filter(v=>(!S.rdt||(S.rdt==="sem"?!v.data:v.data===S.rdt))&&(!S.rcc||norm(v.cc)===norm(S.rcc)));
 const n=G.length,k=x=>G.filter(v=>stx(v)===x).length,ok=k("ok"),at=k("at"),prep=n-ok,sd=G.filter(v=>!v.data).length;
 const tgt=(!S.rdt&&!S.rcc&&meta.total)?meta.total:n,pc=(a,b)=>(b?Math.round(a/b*100):0)+"%";
 const pg=n?Math.round(G.reduce((a,v)=>a+prog(v),0)/n):0,ate=G.filter(v=>v.data&&v.data<=hoje()).length,libAte=G.filter(v=>v.data&&v.data<=hoje()&&stx(v)==="ok").length;
 const S_=[];
-S_.push({t:"Resumo",cab:["Indicador","Valor"],rows:[["Total cadastrados",n],["Em preparação",prep],["Concluídos",ok],["Atrasados",at],["Sem data de liberação",sd],["Meta de veículos a liberar",tgt],["Liberados",ok],["Liberados / meta",pc(ok,tgt)],["Esperado até hoje (veículos com data até hoje)",ate],["Liberados dentre esses",libAte],["Progresso médio das etapas",pg+"%"]]});
+S_.push({t:"Resumo",cab:["Indicador","Valor"],rows:[["Total cadastrados",n],["Em preparação",prep],["Concluídos",ok],["Atrasados",at],["Dentro de algum processo agora",G.filter(anyProc).length],["Sem data de liberação",sd],["Meta de veículos a liberar",tgt],["Liberados",ok],["Liberados / meta",pc(ok,tgt)],["Esperado até hoje (veículos com data até hoje)",ate],["Liberados dentre esses",libAte],["Progresso médio das etapas",pg+"%"]]});
 const ds=[...new Set(G.filter(v=>stx(v)!=="ok").map(v=>v.data||"sem"))].sort((a,b)=>a==="sem"?1:b==="sem"?-1:a.localeCompare(b));
 S_.push({t:"Em preparação por data de liberação",cab:["Data","Em preparação","Não iniciados","Em andamento","Atrasados","Concluídos","Total"],rows:ds.map(d=>{const a=G.filter(v=>(v.data||"sem")===d),c=x=>a.filter(v=>stx(v)===x).length;return[d==="sem"?"Sem data":fdata(d),a.length-c("ok"),c("ns"),c("em"),c("at"),c("ok"),a.length]})});
 const sem={};G.forEach(v=>{if(!v.data)return;const w=wk(v.data);(sem[w]=sem[w]||{n:0,ok:0});sem[w].n++;if(stx(v)==="ok")sem[w].ok++});
 S_.push({t:"Meta por semana",cab:["Semana de","Previstos","Liberados","% liberado"],rows:Object.keys(sem).sort().map(w=>[fdata(w),sem[w].n,sem[w].ok,pc(sem[w].ok,sem[w].n)])});
-S_.push({t:"Etapas: feitos e pendentes",cab:["Etapa","Feitos","Total","Faltam","Prazo (dias)","Origem do prazo"],rows:ETAPAS.map((e,i)=>{const p=prazo(i),a=G.filter(v=>aplica(v,i)),f=a.filter(v=>v.etapas[i]).length;return[e,f,a.length,a.length-f,p.d,p.calc?"média de "+p.n+" veículos":"padrão"]})});
+S_.push({t:"Etapas: feitos e pendentes",cab:["Etapa","Feitos","Total","Faltam","Dentro agora","Prazo (dias)","Origem do prazo","Tempo médio dentro"],rows:ETAPAS.map((e,i)=>{const p=prazo(i),a=G.filter(v=>aplica(v,i)),f=a.filter(v=>v.etapas[i]).length,dm=durMedia(i);return[e,f,a.length,a.length-f,G.filter(v=>inProc(v,i)).length,p.d,p.calc?"média de "+p.n+" veículos":"padrão",esOn(i)&&dm.n?fdur(dm.ms)+" ("+dm.n+")":"-"]})});
 const g=(t,f)=>{const m={};G.forEach(v=>{const x=f(v)||"—";(m[x]=m[x]||{n:0,ok:0});m[x].n++;if(stx(v)==="ok")m[x].ok++});return{t,cab:[(x=>x[0].toUpperCase()+x.slice(1))(t.replace("Por ","")),"Total","Liberados","Pendentes"],rows:Object.entries(m).sort((a,b)=>b[1].n-a[1].n).map(([x,y])=>[x,y.n,y.ok,y.n-y.ok])}};
 S_.push(g("Por prioridade",v=>v.prio),g("Por tipo de medição",v=>v.medicao),g("Por CC Entrega",v=>v.cc));
 const fl=v=>falta(v).length,ep=v=>falta(v).map(i=>ETAPAS[i]).join(", ");
 S_.push({t:"Prioridade de atenção (5 primeiros)",cab:["Frota","Placa","Prioridade","CC Entrega","Liberação","Faltam"],rows:G.filter(v=>stx(v)!=="ok").sort((a,b)=>(a.prio||"P9").localeCompare(b.prio||"P9")||(a.data||"9").localeCompare(b.data||"9")).slice(0,5).map(v=>[v.frota||"-",v.placa||"-",v.prio||"-",v.cc||"-",fdata(v.data),fl(v)])});
 S_.push({t:"Atrasados",cab:["Frota","Placa","Prioridade","CC Entrega","Liberação","Faltam","Etapas pendentes"],rows:G.filter(v=>stx(v)==="at").sort((a,b)=>(a.data||"").localeCompare(b.data||"")).map(v=>[v.frota||"-",v.placa||"-",v.prio||"-",v.cc||"-",fdata(v.data),fl(v),ep(v)])});
 const stn={ok:"Concluído",at:"Atrasado",em:"Em andamento",ns:"Não iniciado"};
-S_.push({t:"Veículos",pc:7,full:1,cab:["Frota","Placa","Prioridade","CC Entrega","Liberação","% executado","Faltam","Status","Chassi","Marca","Tipo","Modelo","Medição","Início","Implementadora",...ETAPAS],rows:G.slice().sort((a,b)=>(a.data||"9").localeCompare(b.data||"9")||String(a.frota).localeCompare(String(b.frota))).map(v=>[v.frota||"-",v.placa||"-",v.prio||"-",v.cc||"-",fdata(v.data),prog(v),fl(v),stn[stx(v)],v.chassi||"",v.marca||"",v.tipo||"",v.modelo||"",v.medicao||"",fdata(v.inicio),v.impl||"",...ETAPAS.map((e,i)=>!aplica(v,i)?"N/A":v.etapas[i]?(v.etapas[i]===true?"Sim":fdata(v.etapas[i])):"Não")])});
+S_.push({t:"Veículos",pc:7,full:1,cab:["Frota","Placa","Prioridade","CC Entrega","Liberação","% executado","Faltam","Status","Chassi","Marca","Tipo","Modelo","Medição","Início","Implementadora",...ETAPAS,"Observações"],rows:G.slice().sort((a,b)=>(a.data||"9").localeCompare(b.data||"9")||String(a.frota).localeCompare(String(b.frota))).map(v=>[v.frota||"-",v.placa||"-",v.prio||"-",v.cc||"-",fdata(v.data),prog(v),fl(v),stn[stx(v)],v.chassi||"",v.marca||"",v.tipo||"",v.modelo||"",v.medicao||"",fdata(v.inicio),v.impl||"",...ETAPAS.map((e,i)=>!aplica(v,i)?"N/A":etTxt(v,i)),notasOrd(v).map(n=>(n.q?fdh(n.q)+" ":"")+n.t.replace(/\s+/g," ")).join(" | ")])});
+const GN=G.filter(v=>(v.notas||[]).length);S_.push({t:"Observações",full:1,cab:["Frota","Data/hora","Autor","Observação"],rows:GN.flatMap(v=>notasOrd(v).map(n=>[v.frota||"-",n.q?fdh(n.q):"-",n.quem||"-",n.t.replace(/\s+/g," ")]))});
 return{secs:S_,hoje:fdata(hoje()),filtro:(S.rdt?(S.rdt==="sem"?"sem data de liberação":"liberação "+fdata(S.rdt)):"todas as datas")+" · "+(S.rcc||"todos os CC Entrega")}}
 const isN=x=>typeof x==="number"||/^\d+%$/.test(String(x));
 function relZapTxt(){const m=relModel(),L=["*Relatório de Preparação de Veículos* - "+m.hoje,"Filtro: "+m.filtro];
@@ -380,6 +409,8 @@ if(v.frota&&db.some(x=>x.id!==v.id&&String(x.frota)===String(v.frota))){toast("J
 const i=db.findIndex(x=>x.id===v.id);if(i<0)db.unshift(v);else db[i]=v;salvar();S.id=v.id;S.tela="detalhe";toast("Caminhão salvo");render();scrollTo(0,0)}
 else if(a==="editar"){S.ed=JSON.parse(JSON.stringify(db.find(x=>x.id===S.id)));S.tela="novo";render();scrollTo(0,0)}
 else if(a==="etapa"){const v=db.find(x=>x.id===S.id),i=+d.i;if(!aplica(v,i))return;setEt(v,i,v.etapas[i]?false:hoje());salvar();const y=scrollY;render();scrollTo(0,y)}
+else if(a==="notaadd"){const v=db.find(x=>x.id===S.id),t=$("#nota").value.trim();if(!v||!t){toast("Escreva a observação");return}(v.notas=v.notas||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),q:new Date().toISOString(),quem:SS?SS.email:"",t});salvar();toast("Observação adicionada");render()}
+else if(a==="notadel"){confirma("Apagar esta observação?",()=>{const v=db.find(x=>x.id===S.id);if(v){v.notas=(v.notas||[]).filter(n=>n.id!==d.id);salvar();render()}})}
 else if(a==="excluir"){confirma("Excluir este caminhão? Não dá para desfazer.",()=>{db=db.filter(x=>x.id!==S.id);salvar();S.tela="lista";render()})}
 else if(a==="exportar"){const t=bkp();salvarArq("caminhoes-backup-"+hoje()+".json",f=>f?t:new Blob([t],{type:"application/json"}))}
 else if(a==="copiar")copiar();
@@ -387,6 +418,12 @@ else if(a==="entrar"){const em=$("#lem").value.trim(),pw=$("#lpw").value;if(!em|
 else if(a==="syncnow"){if(navigator.onLine===false){toast("Sem internet agora");return}await sbSync();toast(sbErr?"Não foi possível sincronizar":"Sincronizado");render()}
 else if(a==="sair")sbSair();
 else if(a==="pend"){S.fet=d.i;S.fes="p";S.fst="";S.fdt="";S.fx="";S.fp="";S.fcc="";S.busca="";S.via="";S.tela="lista";render();scrollTo(0,0)}
+else if(a==="esin"||a==="esout"||a==="esundo"){const v=db.find(x=>x.id===S.id),k=+d.i;if(a==="esin")esEntrada(v,k);else if(a==="esout"){if(!esSaida(v,k)){toast("Marque a entrada antes da saída");return}}else esDesfaz(v,k);salvar();toast(a==="esin"?"Entrada marcada às "+fdh(esv(v,k).e).slice(11):a==="esout"?"Saída marcada às "+fdh(esv(v,k).s).slice(11):"Desfeito");const y=scrollY;render();scrollTo(0,y)}
+else if(a==="esfix"){const v=db.find(x=>x.id===S.id),k=+d.i,e=esv(v,k)||{};const m=document.createElement("div");m.className="modal";m.innerHTML=`<div><p style="font-size:17px;margin:0 0 6px"><b>${esc(ETAPAS[k])}</b><br>Corrigir data e hora</p><label>Entrada</label><input type="datetime-local" id="fe" value="${e.e?loc(e.e):""}"><label>Saída (deixe vazio se ainda não saiu)</label><input type="datetime-local" id="fs" value="${e.s?loc(e.s):""}"><button class="btn" id="s" style="margin:12px 0 8px">Salvar</button><button class="btn sec" id="n" style="margin:0">Cancelar</button></div>`;document.body.append(m);m.querySelector("#n").onclick=()=>m.remove();
+m.querySelector("#s").onclick=()=>{const ve=m.querySelector("#fe").value,vs=m.querySelector("#fs").value;if(!ve){toast("Informe a data e hora da entrada");return}const ie=new Date(ve).toISOString(),is=vs?new Date(vs).toISOString():"";if(is&&is<ie){toast("A saída não pode ser antes da entrada");return}
+v.es=v.es||{};const n=v.es[k]=v.es[k]||{};n.e=ie;if(is){n.s=is;setEt(v,k,loc(is).slice(0,10))}else{delete n.s;if(v.etapas[k])setEt(v,k,false)}salvar();m.remove();toast("Salvo");render()}}
+else if(a==="estog"){const i=+d.i;escfg[i]=!escfg[i];LW("appPai.escfg",escfg);LW("appPai.escfg.u",Date.now());cfgDirty.escfg=1;persistSync();sbSchedule();const y=scrollY;render();scrollTo(0,y)}
+else if(a==="dentro"){S.fet=d.i;S.fes="a";S.fst="";S.fdt="";S.fx="";S.fp="";S.fcc="";S.busca="";S.via="";S.tela="lista";render();scrollTo(0,0)}
 else if(a==="impsec"){S.imp.open[d.s]=!S.imp.open[d.s];const y=scrollY;render();scrollTo(0,y)}
 else if(a==="imptog"){const I=S.imp,i=+d.i;if(d.g==="novos")I.novos[i].sel=!I.novos[i].sel;else{const x=I[d.g][i];if(d.j==="*"){const all=!x.chg.every(c=>c.sel);x.chg.forEach(c=>c.sel=all)}else x.chg[+d.j].sel=!x.chg[+d.j].sel}const y=scrollY;render();scrollTo(0,y)}
 else if(a==="impok")impAplicar(d.m);
@@ -400,7 +437,7 @@ else if(a==="pdf")relPdf();
 else if(a==="xls")relXls();
 else if(a==="zap")relZap();
 else if(a==="fdt"){S.fdt=d.d;S.fx=d.x;S.fst="";S.fp="";S.fcc="";S.fet="";S.busca="";S.tela=d.x==="ok"?"lista":"etapas";S.via=d.x==="ok"?"dash":"";if(d.x!=="ok")S.mx=db.filter(v=>(d.d==="sem"?!v.data:v.data===d.d)&&(d.x?stx(v)===d.x:prog(v)<100)).map(v=>v.id);render();scrollTo(0,0)}
-else if(a==="mx"){const v=db.find(x=>x.id===d.id),k=+d.i;if(!aplica(v,k))return;setEt(v,k,v.etapas[k]?false:hoje());salvar();const w=$("#mxw"),sl=w?w.scrollLeft:0,st=w?w.scrollTop:0;render();const w2=$("#mxw");if(w2){w2.scrollLeft=sl;w2.scrollTop=st}}
+else if(a==="mx"){const v=db.find(x=>x.id===d.id),k=+d.i;if(!aplica(v,k))return;const msg=esOn(k)?esTap(v,k):(setEt(v,k,v.etapas[k]?false:hoje()),"");salvar();if(msg)toast(msg);const w=$("#mxw"),sl=w?w.scrollLeft:0,st=w?w.scrollTop:0;render();const w2=$("#mxw");if(w2){w2.scrollLeft=sl;w2.scrollTop=st}}
 else if(a==="limpar"){S.fdt="";S.fx="";S.fet="";S.fes="p";S.fst="";S.fp="";S.fcc="";S.busca="";S.via="";render()}
 else if(a==="fes"){S.fes=d.v;render()}
 else if(a==="iniauto"){db.find(v=>v.id===S.id).inicio="";salvar();toast("Início automático");render()}
@@ -445,6 +482,7 @@ if(r.atualizado_em>lastSync)lastSync=r.atualizado_em});
 const cf=await sbReq("/rest/v1/config?select=chave,valor",{method:"GET"});
 (cf||[]).forEach(c=>{if(c.chave==="hist"&&c.valor&&Array.isArray(c.valor.v)){const ids=new Set(hist.map(x=>x.id)),nw=c.valor.v.filter(x=>x&&x.id&&!ids.has(x.id));if(nw.length){hist=[...hist,...nw].sort((a,b)=>String(b.q).localeCompare(String(a.q))).slice(0,100);LW("appPai.hist",hist);ch=true}}
 const v=c.valor||{};if(c.chave==="meta"&&(v._u||0)>(meta._u||0)&&!cfgDirty.meta){meta=v;LW("appPai.meta.v1",meta);ch=true}
+if(c.chave==="escfg"&&Array.isArray(v.v)&&v.v.length===ETAPAS.length&&(v._u||0)>LS("appPai.escfg.u",0)&&!cfgDirty.escfg){escfg=v.v;LW("appPai.escfg",escfg);LW("appPai.escfg.u",v._u);ch=true}
 if(c.chave==="prazos"&&Array.isArray(v.v)&&v.v.length===ETAPAS.length&&(v._u||0)>LS("appPai.prazos.u",0)&&!cfgDirty.prazos){prazos=v.v;LW("appPai.prazos.v1",prazos);LW("appPai.prazos.u",v._u);ch=true}});
 const ids=Object.keys(dirty),tids=Object.keys(tomb),sent={};
 const body=[];ids.forEach(id=>{const v=db.find(x=>x.id===id);if(v){sent[id]=v._u;body.push({id,dados:v,excluido:false})}else delete dirty[id]});
@@ -452,6 +490,7 @@ tids.forEach(id=>body.push({id,dados:{id,_u:tomb[id]},excluido:true}));
 if(body.length){await sbReq("/rest/v1/veiculos?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(body)});
 ids.forEach(id=>{const v=db.find(x=>x.id===id);if(!v||v._u===sent[id])delete dirty[id]});tids.forEach(id=>delete tomb[id])}
 const cb=[];if(cfgDirty.meta)cb.push({chave:"meta",valor:meta});if(cfgDirty.prazos)cb.push({chave:"prazos",valor:{v:prazos,_u:LS("appPai.prazos.u",Date.now())}});
+if(cfgDirty.escfg)cb.push({chave:"escfg",valor:{v:escfg,_u:LS("appPai.escfg.u",Date.now())}});
 if(cfgDirty.hist)cb.push({chave:"hist",valor:{v:hist,_u:Date.now()}});
 if(cb.length){await sbReq("/rest/v1/config?on_conflict=chave",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(cb)});cfgDirty={}}
 sbErr="";sbErrDet="";sbAt=new Date().toTimeString().slice(0,5)}catch(e){sbErrDet=String(e&&e.message||e);sbErr=SS?(e instanceof TypeError?"Sem conexão":"Erro ao sincronizar"):"";if(!SS){render()}}
