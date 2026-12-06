@@ -37,6 +37,11 @@ create policy "logados leem config" on public.config for select to authenticated
 create policy "logados inserem config" on public.config for insert to authenticated with check (true);
 create policy "logados atualizam config" on public.config for update to authenticated using (true) with check (true);
 
--- Atualização em tempo real entre aparelhos
-alter publication supabase_realtime add table public.veiculos;
-alter publication supabase_realtime add table public.config;
+-- Permissões de acesso pela API (necessárias quando "Grant API access" não foi marcado)
+grant usage on schema public to authenticated;
+grant select, insert, update on public.veiculos to authenticated;
+grant select, insert, update on public.config to authenticated;
+
+-- Atualização em tempo real entre aparelhos (ignora se já estiver ativa)
+do $$ begin alter publication supabase_realtime add table public.veiculos; exception when others then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.config; exception when others then null; end $$;

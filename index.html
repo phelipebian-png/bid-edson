@@ -336,6 +336,11 @@ else if(a==="copiar")copiar();
 else if(a==="entrar"){const em=$("#lem").value.trim(),pw=$("#lpw").value;if(!em||!pw){$("#lerr").textContent="Preencha e-mail e senha.";return}t.disabled=true;t.textContent="Entrando...";let m;try{m=await sbLogin(em,pw)}catch(x){m="Sem conexão. Conecte à internet para entrar."}if(m){loginMsg=m;render();return}S.tela="dash";render();sbSync()}
 else if(a==="syncnow"){if(navigator.onLine===false){toast("Sem internet agora");return}await sbSync();toast(sbErr?"Não foi possível sincronizar":"Sincronizado");render()}
 else if(a==="sair")sbSair();
+else if(a==="diag"){const o=$("#diag");o.textContent="Testando...";const L=[];const q=async(n,path,opt)=>{try{const r=await sbReq(path,opt||{method:"GET"});L.push(n+": ok"+(Array.isArray(r)?" ("+r.length+" linhas)":""))}catch(e){L.push(n+": ERRO "+String(e.message||e).slice(0,200))}};
+L.push("Conta: "+(SS?SS.email:"sem sessão"));L.push("Veículos neste aparelho: "+db.length+" · pendentes: "+pendentes());
+await q("Ler veículos do banco","/rest/v1/veiculos?select=id&limit=1000");await q("Ler configurações","/rest/v1/config?select=chave");
+try{await sbReq("/rest/v1/config?on_conflict=chave",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{chave:"teste",valor:{t:Date.now()}}])});L.push("Gravar no banco: ok")}catch(e){L.push("Gravar no banco: ERRO "+String(e.message||e).slice(0,200))}
+o.textContent=L.join("\n")}
 else if(a==="etdata"){const v=db.find(x=>x.id===S.id),i=+d.i,cur=typeof v.etapas[i]==="string"?v.etapas[i]:hoje();const m=document.createElement("div");m.className="modal";m.innerHTML=`<div><p style="font-size:17px;margin:0 0 10px"><b>${esc(ETAPAS[i])}</b><br>Data de conclusão</p><input type="date" id="dd" value="${cur}"><button class="btn" id="s" style="margin:12px 0 8px">Salvar data</button><button class="btn sec" id="n" style="margin:0">Cancelar</button></div>`;document.body.append(m);m.querySelector("#n").onclick=()=>m.remove();m.querySelector("#s").onclick=()=>{const x=m.querySelector("#dd").value;if(!x)return;v.etapas[i]=x;salvar();m.remove();toast("Data salva");render()}}
 else if(a==="pdf")relPdf();
 else if(a==="xls")relXls();
@@ -350,7 +355,7 @@ else if(a==="importar"){restaurar($("#txt").value)}});
 async function copiar(){try{await navigator.clipboard.writeText(bkp());toast("Backup copiado. Cole em um lugar seguro (ex.: WhatsApp para você mesmo).")}catch(e){const x=$("#txt");if(x){x.value=bkp();x.select();toast("Copie o texto da caixa abaixo")}}}
 /* ===== Sincronização com o banco compartilhado (Supabase) ===== */
 var SB_URL="https://vxmedmrsbtxgkalgjpxj.supabase.co",SB_KEY="sb_publishable_krO76k91_dX1vGRvRLZ5rg_6TfpD_Hc";
-var SS=null,dirty={},tomb={},snap={},lastSync="",syncing=false,sbErr="",cfgDirty={},sbReady=false,sbTimer=null,sbAt="",loginMsg="";
+var sbErrDet="",SS=null,dirty={},tomb={},snap={},lastSync="",syncing=false,sbErr="",cfgDirty={},sbReady=false,sbTimer=null,sbAt="",loginMsg="";
 const LS=(k,d)=>{try{const x=localStorage.getItem(k);return x?JSON.parse(x):d}catch(e){return d}};
 const LW=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function stab(o){if(Array.isArray(o))return"["+o.map(stab).join(",")+"]";if(o&&typeof o==="object")return"{"+Object.keys(o).filter(k=>k!=="_u").sort().map(k=>JSON.stringify(k)+":"+stab(o[k])).join(",")+"}";return JSON.stringify(o)}
@@ -391,7 +396,7 @@ if(body.length){await sbReq("/rest/v1/veiculos?on_conflict=id",{method:"POST",he
 ids.forEach(id=>{const v=db.find(x=>x.id===id);if(!v||v._u===sent[id])delete dirty[id]});tids.forEach(id=>delete tomb[id])}
 const cb=[];if(cfgDirty.meta)cb.push({chave:"meta",valor:meta});if(cfgDirty.prazos)cb.push({chave:"prazos",valor:{v:prazos,_u:LS("appPai.prazos.u",Date.now())}});
 if(cb.length){await sbReq("/rest/v1/config?on_conflict=chave",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(cb)});cfgDirty={}}
-sbErr="";sbAt=new Date().toTimeString().slice(0,5)}catch(e){sbErr=SS?"Sem conexão":"";if(!SS){render()}}
+sbErr="";sbErrDet="";sbAt=new Date().toTimeString().slice(0,5)}catch(e){sbErrDet=String(e&&e.message||e);sbErr=SS?(e instanceof TypeError?"Sem conexão":"Erro ao sincronizar"):"";if(!SS){render()}}
 syncing=false;LW(KEY,db);persistSync();sbChip();
 if(ch&&SS&&S.tela!=="novo"&&S.tela!=="login"){const ae=document.activeElement;if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))render()}}
 function sbSair(){confirma(pendentes()?"Há "+pendentes()+" alterações ainda não enviadas. Sair mesmo assim?":"Sair da conta neste aparelho?",()=>{SS=null;try{localStorage.removeItem("appPai.sess")}catch(e){}render()})}
@@ -399,7 +404,7 @@ function loginTela(){return `<header><img class="lg" src="logo.png" alt="Lwart">
 <label>E-mail</label><input id="lem" type="email" autocomplete="username" autocapitalize="none" inputmode="email"><label>Senha</label><input id="lpw" type="password" autocomplete="current-password">
 <p id="lerr" class="late" style="margin:10px 0 0">${esc(loginMsg)}</p><button class="btn" data-a="entrar">Entrar</button></main>`}
 function syncUI(){return `<h2>Conta e sincronização</h2><div class="v" style="cursor:default"><div style="font-size:14px">Conectado como <b>${esc(SS?SS.email:"")}</b></div><div class="s" style="margin:4px 0 0">${esc(chipTxt())}${sbAt?" · última sincronização "+sbAt:""}</div></div>
-<button class="btn" data-a="syncnow">Sincronizar agora</button><button class="btn red" data-a="sair">Sair da conta</button>`}
+${sbErrDet?`<div class="v late" style="cursor:default;font-size:12px;word-break:break-all;font-weight:400">Detalhe do erro: ${esc(sbErrDet)}</div>`:""}<button class="btn" data-a="syncnow">Sincronizar agora</button><button class="btn sec" data-a="diag">Testar conexão com o banco</button><pre id="diag" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0"></pre><button class="btn red" data-a="sair">Sair da conta</button>`}
 window.addEventListener("online",()=>{sbChip();sbSync()});window.addEventListener("offline",sbChip);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sbSync()});
 setInterval(()=>{if(document.visibilityState==="visible")sbSync()},30000);
