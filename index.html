@@ -188,7 +188,7 @@ const urg=db.filter(v=>status(v)!=="ok").sort((a,b)=>(a.prio||"P9").localeCompar
 const at=db.filter(v=>status(v)==="at"),sd=db.filter(v=>!v.data).length;
 const sem={};db.forEach(v=>{if(!v.data)return;const k=wk(v.data);(sem[k]=sem[k]||{n:0,ok:0});sem[k].n++;if(prog(v)===100)sem[k].ok++});
 const sk=Object.keys(sem).sort(),smx=Math.max(1,...sk.map(k=>sem[k].n));
-const pend=ETAPAS.map((e,i)=>[e,db.filter(v=>aplica(v,i)&&!v.etapas[i]).length]);
+const pend=ETAPAS.map((e,i)=>{const a=db.filter(v=>aplica(v,i));return[e,a.filter(v=>v.etapas[i]).length,a.length]});
 return hdr("BID Lwart","Controle de Preparação de Veículos")+`<main>
 <div class="v" style="cursor:default"><div class="top"><b>Liberados vs meta</b><span class="tag t-${pm>=mp?"ok":"at"}">${lib} de ${tot}</span></div>
 <div style="position:relative;margin:14px 0 6px"><div class="bar" style="height:18px"><i style="width:${pm}%"></i></div><div style="position:absolute;left:${mp}%;top:-5px;bottom:-5px;width:3px;background:var(--az)"></div></div>
@@ -200,7 +200,7 @@ ${sd?`<p style="font-size:13px;color:var(--cz);margin:-4px 0 8px">${sd} veículo
 <h2>Prioridade de atenção</h2>${urg.length?urg.map(card).join(""):`<div class="empty">Nenhum caminhão pendente.<br>Toque em <b>+ Novo</b> para cadastrar.</div>`}
 <h2>Em preparação por data de liberação</h2><p style="font-size:13px;color:var(--cz);margin:0 0 6px">${n-lib} veículos em preparação. Toque para ver a lista.</p>${porData()}
 <h2>Meta por semana (liberados / previstos)</h2>${sk.length?sk.map(k=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>Semana de ${fdata(k)}</span><span><b>${sem[k].ok}</b> / ${sem[k].n}</span></div><div class="bar" style="width:${sem[k].n/smx*100}%;min-width:14px;background:#cfd9e5"><i style="width:${sem[k].ok/sem[k].n*100}%"></i></div></div>`).join(""):'<div class="empty">Sem datas de liberação.</div>'}
-<h2>Veículos pendentes por etapa</h2>${pend.map(([e,c])=>bar(e,c,n,c,c?"":"")).join("")}
+<h2>Veículos pendentes por etapa</h2>${pend.map(([e,f,t],i)=>`<button style="all:unset;display:block;width:100%;cursor:pointer;margin:9px 0" data-a="pend" data-i="${i}"><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:14px"><span>${esc(e)}</span><span><b>${f} / ${t}</b> <small style="color:${t-f?"var(--vm)":"#1d7a39"}">${t-f?"faltam "+(t-f):"completo"}</small></span></div><div class="bar" style="margin-top:4px"><i style="width:${t?Math.round(f/t*100):0}%"></i></div></button>`).join("")}
 <h2>Por prioridade (liberados / total)</h2>${stk(grp(v=>v.prio))}
 <h2>Por tipo de medição</h2>${stk(grp(v=>v.medicao))}
 <h2>Por CC Entrega</h2>${stk(grp(v=>v.cc))}
@@ -225,7 +225,7 @@ const ds=[...new Set(G.filter(v=>stx(v)!=="ok").map(v=>v.data||"sem"))].sort((a,
 S_.push({t:"Em preparação por data de liberação",cab:["Data","Em preparação","Não iniciados","Em andamento","Atrasados","Concluídos","Total"],rows:ds.map(d=>{const a=G.filter(v=>(v.data||"sem")===d),c=x=>a.filter(v=>stx(v)===x).length;return[d==="sem"?"Sem data":fdata(d),a.length-c("ok"),c("ns"),c("em"),c("at"),c("ok"),a.length]})});
 const sem={};G.forEach(v=>{if(!v.data)return;const w=wk(v.data);(sem[w]=sem[w]||{n:0,ok:0});sem[w].n++;if(stx(v)==="ok")sem[w].ok++});
 S_.push({t:"Meta por semana",cab:["Semana de","Previstos","Liberados","% liberado"],rows:Object.keys(sem).sort().map(w=>[fdata(w),sem[w].n,sem[w].ok,pc(sem[w].ok,sem[w].n)])});
-S_.push({t:"Veículos pendentes por etapa",cab:["Etapa","Pendentes","Prazo (dias)","Origem do prazo"],rows:ETAPAS.map((e,i)=>{const p=prazo(i);return[e,G.filter(v=>stx(v)!=="ok"&&aplica(v,i)&&!v.etapas[i]).length,p.d,p.calc?"média de "+p.n+" veículos":"padrão"]})});
+S_.push({t:"Etapas: feitos e pendentes",cab:["Etapa","Feitos","Total","Faltam","Prazo (dias)","Origem do prazo"],rows:ETAPAS.map((e,i)=>{const p=prazo(i),a=G.filter(v=>aplica(v,i)),f=a.filter(v=>v.etapas[i]).length;return[e,f,a.length,a.length-f,p.d,p.calc?"média de "+p.n+" veículos":"padrão"]})});
 const g=(t,f)=>{const m={};G.forEach(v=>{const x=f(v)||"—";(m[x]=m[x]||{n:0,ok:0});m[x].n++;if(stx(v)==="ok")m[x].ok++});return{t,cab:[(x=>x[0].toUpperCase()+x.slice(1))(t.replace("Por ","")),"Total","Liberados","Pendentes"],rows:Object.entries(m).sort((a,b)=>b[1].n-a[1].n).map(([x,y])=>[x,y.n,y.ok,y.n-y.ok])}};
 S_.push(g("Por prioridade",v=>v.prio),g("Por tipo de medição",v=>v.medicao),g("Por CC Entrega",v=>v.cc));
 const fl=v=>falta(v).length,ep=v=>falta(v).map(i=>ETAPAS[i]).join(", ");
@@ -374,6 +374,7 @@ else if(a==="copiar")copiar();
 else if(a==="entrar"){const em=$("#lem").value.trim(),pw=$("#lpw").value;if(!em||!pw){$("#lerr").textContent="Preencha e-mail e senha.";return}t.disabled=true;t.textContent="Entrando...";let m;try{m=await sbLogin(em,pw)}catch(x){m="Sem conexão. Conecte à internet para entrar."}if(m){loginMsg=m;render();return}S.tela="dash";render();sbSync()}
 else if(a==="syncnow"){if(navigator.onLine===false){toast("Sem internet agora");return}await sbSync();toast(sbErr?"Não foi possível sincronizar":"Sincronizado");render()}
 else if(a==="sair")sbSair();
+else if(a==="pend"){S.fet=d.i;S.fst="";S.fdt="";S.fx="";S.fp="";S.fcc="";S.busca="";S.via="";S.tela="lista";render();scrollTo(0,0)}
 else if(a==="impsec"){S.imp.open[d.s]=!S.imp.open[d.s];const y=scrollY;render();scrollTo(0,y)}
 else if(a==="imptog"){const I=S.imp,i=+d.i;if(d.g==="novos")I.novos[i].sel=!I.novos[i].sel;else{const x=I[d.g][i];if(d.j==="*"){const all=!x.chg.every(c=>c.sel);x.chg.forEach(c=>c.sel=all)}else x.chg[+d.j].sel=!x.chg[+d.j].sel}const y=scrollY;render();scrollTo(0,y)}
 else if(a==="impok")impAplicar(d.m);
