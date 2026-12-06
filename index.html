@@ -83,7 +83,7 @@ const TIPOS=["TOCO","3/4","3/4 truck","Utilitário","Truck","BI TRUCK"];
 const CCS=["Araguari","São José do Rio Preto","Recife","Canoas","Linhares","Osasco","Florianópolis","Rio de Janeiro","Belo Horizonte","Campo Grande","Curitiba","Feira de Santana","Aruja","Juazeiro","Belém","Cascavel","Goiânia","Lençóis Paulista","Maringá","Porto Velho"];
 const SEED=[];
 const KEY="appPai.caminhoes.v1";
-let db=[],S={tela:"dash",rdt:"",rcc:"",id:null,busca:"",fp:"",fcc:"",fet:"",fst:"",fdt:"",fx:"",via:"",ed:null};
+let db=[],S={tela:"dash",rdt:"",rcc:"",id:null,busca:"",fp:"",fcc:"",fet:"",fes:"p",fst:"",fdt:"",fx:"",via:"",ed:null};
 try{db=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){db=[]}
 let memOnly=false;
 const mig=v=>{if(v.etapas&&v.etapas.length===11)v.etapas.splice(9,0,false);return v};
@@ -123,14 +123,23 @@ function card(v){const p=prog(v),st=status(v);return `<button class="v" data-a="
 <div class="top"><span class="f">Frota ${esc(v.frota||"—")}</span><span><span class="tag p${(v.prio||"P2").slice(1)}">${esc(v.prio||"P2")}</span> <span class="tag t-${st}">${prox(v)}</span></span></div>
 <div class="s">${esc(v.placa||"sem placa")} · ${esc(v.modelo||"—")} · ${esc(v.cc||"—")}</div>
 <div class="pc"><div class="bar ${st==="at"?"at":""}"><i style="width:${p}%"></i></div><b>${p}%</b></div></button>`}
-function filtrar(){const b=S.busca.toLowerCase();return db.slice().sort((a,c)=>(prog(a)===100)-(prog(c)===100)||(a.prio||"P9").localeCompare(c.prio||"P9")||(a.data||"9").localeCompare(c.data||"9")).filter(v=>(!b||[v.frota,v.chassi,v.placa,v.modelo].join(" ").toLowerCase().includes(b))&&(!S.fp||v.prio===S.fp)&&(!S.fcc||v.cc===S.fcc)&&(S.fet===""||(aplica(v,+S.fet)&&!v.etapas[S.fet]))&&(!S.fst||status(v)===S.fst)&&(!S.fdt||(S.fdt==="sem"?!v.data:v.data===S.fdt))&&(!S.fx||stx(v)===S.fx))}
-function lista(){const l=filtrar();
-return hdr("Caminhões",`${l.length} de ${db.length}`,!!S.via)+`<main>${S.fdt||S.fx||(S.via&&S.fet!=="")?`<button class="fchip" data-a="limpar"><span>Filtro: ${S.fdt?(S.fdt==="sem"?"sem data":"liberação "+fdata(S.fdt)):"todas as datas"}${S.fx?" · "+({ns:"não iniciados",em:"em andamento",at:"atrasados",ok:"concluídos"})[S.fx]:""}${S.via&&S.fet!==""?" · pendente em "+ETAPAS[S.fet]:""}</span><span>✕ limpar</span></button>`:""}<input id="busca" placeholder="Buscar frota, chassi ou placa" value="${esc(S.busca)}">
-<div class="row"><select data-a="f" data-f="fp"><option value="">Prioridade</option>${["P0","P1","P2"].map(x=>`<option ${S.fp===x?"selected":""}>${x}</option>`).join("")}</select>
-<select data-a="f" data-f="fst"><option value="">Status</option>${Object.entries(stTxt).map(([k,t])=>`<option value="${k}" ${S.fst===k?"selected":""}>${t}</option>`).join("")}</select></div>
-<div class="row"><select data-a="f" data-f="fcc"><option value="">CC Entrega</option>${CCS.map(x=>`<option ${S.fcc===x?"selected":""}>${x}</option>`).join("")}</select>
-<select data-a="f" data-f="fet"><option value="">Etapa pendente</option>${ETAPAS.map((x,i)=>`<option value="${i}" ${S.fet===String(i)?"selected":""}>${esc(x)}</option>`).join("")}</select></div>
-${l.length?l.map(card).join(""):`<div class="empty">Nenhum caminhão encontrado.</div>`}</main>`+nav()}
+const norm=s=>String(s??"").trim().toLowerCase();
+const STF=[["prep","Em preparação"],["ns","Não iniciados"],["em","Em andamento"],["at","Atrasados"],["ok","Concluídos"]];
+const stMatch=(v,k)=>!k||(k==="prep"?stx(v)!=="ok":stx(v)===k);
+function filtrar(){const b=norm(S.busca);return db.slice().sort((a,c)=>(prog(a)===100)-(prog(c)===100)||(a.prio||"P9").localeCompare(c.prio||"P9")||(a.data||"9").localeCompare(c.data||"9")).filter(v=>
+(!b||norm([v.frota,v.chassi,v.placa,v.modelo,v.cc].join(" ")).includes(b))&&(!S.fp||norm(v.prio)===norm(S.fp))&&(!S.fcc||norm(v.cc)===norm(S.fcc))
+&&(S.fet===""||(aplica(v,+S.fet)&&(S.fes==="f"?!!v.etapas[S.fet]:!v.etapas[S.fet])))&&stMatch(v,S.fst)
+&&(!S.fdt||(S.fdt==="sem"?!v.data:v.data===S.fdt))&&(!S.fx||stx(v)===S.fx))}
+const nFiltros=()=>[S.busca,S.fp,S.fcc,S.fet,S.fst,S.fdt,S.fx].filter(x=>x!==""&&x!=null).length;
+function lista(){const l=filtrar(),nf=nFiltros(),ccs=[...new Set([...CCS,...db.map(v=>v.cc).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,"pt")),prs=[...new Set(["P0","P1","P2",...db.map(v=>v.prio).filter(Boolean)])].sort();
+const dsc=[S.fdt?(S.fdt==="sem"?"sem data de liberação":"liberação "+fdata(S.fdt)):"",S.fx?({ns:"não iniciados",em:"em andamento",at:"atrasados",ok:"concluídos"})[S.fx]:""].filter(Boolean).join(" · ");
+return hdr("Caminhões",`${l.length} de ${db.length}`,!!S.via)+`<main>${nf?`<button class="fchip" data-a="limpar"><span>${nf} filtro${nf>1?"s":""} ativo${nf>1?"s":""}${dsc?" · "+esc(dsc):""} · ${l.length} resultado${l.length===1?"":"s"}</span><span>✕ limpar filtros</span></button>`:""}<input id="busca" placeholder="Buscar frota, chassi, placa ou CC" value="${esc(S.busca)}">
+<div class="row"><select data-a="f" data-f="fp"><option value="">Prioridade (todas)</option>${prs.map(x=>`<option ${S.fp===x?"selected":""}>${esc(x)}</option>`).join("")}</select>
+<select data-a="f" data-f="fst"><option value="">Situação (todas)</option>${STF.map(([k,t])=>`<option value="${k}" ${S.fst===k?"selected":""}>${t}</option>`).join("")}</select></div>
+<div class="row"><select data-a="f" data-f="fcc"><option value="">CC Entrega (todos)</option>${ccs.map(x=>`<option ${S.fcc===x?"selected":""}>${esc(x)}</option>`).join("")}</select>
+<select data-a="f" data-f="fet"><option value="">Etapa (todas)</option>${ETAPAS.map((x,i)=>`<option value="${i}" ${S.fet===String(i)?"selected":""}>${esc(x)}</option>`).join("")}</select></div>
+${S.fet!==""?`<div class="chips" style="margin:0 0 10px"><button class="chip ${S.fes==="p"?"on":""}" data-a="fes" data-v="p">Pendente nesta etapa</button><button class="chip ${S.fes==="f"?"on":""}" data-a="fes" data-v="f">Feita nesta etapa</button></div>`:""}
+${l.length?l.map(card).join(""):`<div class="empty">Nenhum caminhão com esses filtros.<br>${S.fet!==""&&S.fst==="ok"&&S.fes==="p"?"Veículo concluído não tem etapa pendente. Troque para <b>Feita nesta etapa</b>.":""}</div>`}</main>`+nav()}
 function chips(f,opts,cur){return `<div class="chips">${opts.map(o=>`<button type="button" class="chip ${cur===o?"on":""}" data-a="chip" data-f="${f}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`}
 function sel(f,opts,cur){return `<select data-f="${f}"><option value="">Selecione</option>${opts.map(o=>`<option ${cur===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`}
 const MAPA={"Mercedes-Benz":{"3/4":["Accelo 1117"],"3/4 truck":["Accelo 1417"],"TOCO":["Atego 1719"],"Truck":["Atego 2429"],"BI TRUCK":["Atego 3033"]},"Volkswagen":{"3/4":["11180","11.180"],"3/4 truck":["14180"],"TOCO":["17210"],"Utilitário":["Express"],"*":["11180","11.180","14180","17210","Express"]},"Iveco":{"*":["Daily 35.160"]}};
@@ -194,7 +203,7 @@ return hdr("BID Lwart","Controle de Preparação de Veículos")+`<main>
 <div style="position:relative;margin:14px 0 6px"><div class="bar" style="height:18px"><i style="width:${pm}%"></i></div><div style="position:absolute;left:${mp}%;top:-5px;bottom:-5px;width:3px;background:var(--az)"></div></div>
 <div class="s" style="margin:0">Barra: ${pm}% liberados da meta · Marca azul: ${mp}% esperado até hoje (${ate} veículos com data até hoje, ${libAte} liberados)</div></div>
 <div class="v" style="cursor:default"><div class="top"><b>Progresso médio das etapas</b><b>${pg}%</b></div><div class="bar" style="margin-top:10px"><i style="width:${pg}%"></i></div></div>
-<div class="cards"><button class="card c-az" data-a="fst" data-v="em"><b>${n-lib}</b><span>Em preparação</span></button><button class="card c-vd" data-a="fst" data-v="ok"><b>${lib}</b><span>Concluídos</span></button>
+<div class="cards"><button class="card c-az" data-a="fst" data-v="prep"><b>${n-lib}</b><span>Em preparação</span></button><button class="card c-vd" data-a="fst" data-v="ok"><b>${lib}</b><span>Concluídos</span></button>
 <button class="card c-vm" data-a="fst" data-v="at"><b>${at.length}</b><span>Atrasados</span></button><button class="card c-cz" data-a="fst" data-v=""><b>${n}</b><span>Total cadastrados</span></button></div>
 ${sd?`<p style="font-size:13px;color:var(--cz);margin:-4px 0 8px">${sd} veículos sem data de liberação.</p>`:""}
 <h2>Prioridade de atenção</h2>${urg.length?urg.map(card).join(""):`<div class="empty">Nenhum caminhão pendente.<br>Toque em <b>+ Novo</b> para cadastrar.</div>`}
@@ -215,7 +224,7 @@ return hdr(S.fdt==="sem"?"Sem data de liberação":"Liberação "+fdata(S.fdt),n
 <thead><tr><th style="position:sticky;left:0;top:0;z-index:3;background:var(--azc);color:var(--az);padding:8px;text-align:left;min-width:92px;border-right:2px solid var(--az)">FROTA</th>${CURTO.map(e=>`<th style="position:sticky;top:0;z-index:2;background:var(--azc);color:var(--az);padding:8px 4px;min-width:64px;border-right:1px solid var(--bd)">${e}</th>`).join("")}</tr></thead><tbody>
 ${g.map(v=>`<tr><td style="position:sticky;left:0;z-index:1;background:#fff;padding:8px;border-right:2px solid var(--az);border-top:1px solid var(--bd)"><b style="font-size:15px;color:var(--az)">${esc(v.frota||"—")}</b><br><span style="color:var(--cz)">${esc(v.placa||"")} · ${prog(v)}%</span></td>${ETAPAS.map((e,k)=>!aplica(v,k)?`<td style="text-align:center;padding:6px 4px;border-top:1px solid var(--bd);border-right:1px solid var(--bd);background:#eef1f5;color:#b8c4d1">—</td>`:`<td style="text-align:center;padding:6px 4px;border-top:1px solid var(--bd);border-right:1px solid var(--bd)"><button class="cx ${v.etapas[k]?"on":""}" data-a="mx" data-id="${v.id}" data-i="${k}" aria-label="${esc(e)}">${v.etapas[k]?"✓":""}</button></td>`).join("")}</tr>`).join("")}
 </tbody></table></div></main>`+nav()}
-function relModel(){const G=db.filter(v=>(!S.rdt||(S.rdt==="sem"?!v.data:v.data===S.rdt))&&(!S.rcc||v.cc===S.rcc));
+function relModel(){const G=db.filter(v=>(!S.rdt||(S.rdt==="sem"?!v.data:v.data===S.rdt))&&(!S.rcc||norm(v.cc)===norm(S.rcc)));
 const n=G.length,k=x=>G.filter(v=>stx(v)===x).length,ok=k("ok"),at=k("at"),prep=n-ok,sd=G.filter(v=>!v.data).length;
 const tgt=(!S.rdt&&!S.rcc&&meta.total)?meta.total:n,pc=(a,b)=>(b?Math.round(a/b*100):0)+"%";
 const pg=n?Math.round(G.reduce((a,v)=>a+prog(v),0)/n):0,ate=G.filter(v=>v.data&&v.data<=hoje()).length,libAte=G.filter(v=>v.data&&v.data<=hoje()&&stx(v)==="ok").length;
@@ -355,7 +364,7 @@ document.addEventListener("change",e=>{const t=e.target,a=t.dataset.a;const f=t.
 if(S.tela==="novo"&&S.ed&&(f==="marca"||f==="tipo")){S.ed.modelo="";S.ed.outro=false;const y=scrollY;render();scrollTo(0,y);return}
 if(S.tela==="novo"&&S.ed&&t.dataset.sel){if(t.value==="__outro"){S.ed.outro=true;S.ed.modelo=""}else S.ed.outro=false;const y=scrollY;render();scrollTo(0,y);return}if(a==="f"){S[t.dataset.f]=t.value;render()}})
 document.addEventListener("click",async e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,d=t.dataset;
-if(a==="ir"){if(d.k==="novo"){S.ed={id:Date.now().toString(36),chassi:"",frota:"",placa:"",prio:"P1",marca:"",tipo:"",modelo:"",medicao:"",cc:"",data:"",etapas:ETAPAS.map(()=>false),ccPlan:"",impl:"",entImpl:"",obs:"",inicio:""}}S.tela=d.k;S.via="";if(d.k==="lista"){S.fst="";S.fdt="";S.fx="";S.fet="";}render();scrollTo(0,0)}
+if(a==="ir"){if(d.k==="novo"){S.ed={id:Date.now().toString(36),chassi:"",frota:"",placa:"",prio:"P1",marca:"",tipo:"",modelo:"",medicao:"",cc:"",data:"",etapas:ETAPAS.map(()=>false),ccPlan:"",impl:"",entImpl:"",obs:"",inicio:""}}S.tela=d.k;S.via="";if(d.k==="lista"){S.fst="";S.fdt="";S.fx="";S.fet="";S.fes="p";S.fp="";S.fcc="";S.busca="";}render();scrollTo(0,0)}
 else if(a==="fst"){S.fst=d.v;S.fdt="";S.fx="";S.via="";S.fet="";S.tela="lista";render();scrollTo(0,0)}
 else if(a==="abrir"){S.id=d.id;S.tela="detalhe";render();scrollTo(0,0)}
 else if(a==="voltar"){if(S.tela==="imp"){S.imp=null;S.tela="backup";render();scrollTo(0,0);return}
@@ -374,7 +383,7 @@ else if(a==="copiar")copiar();
 else if(a==="entrar"){const em=$("#lem").value.trim(),pw=$("#lpw").value;if(!em||!pw){$("#lerr").textContent="Preencha e-mail e senha.";return}t.disabled=true;t.textContent="Entrando...";let m;try{m=await sbLogin(em,pw)}catch(x){m="Sem conexão. Conecte à internet para entrar."}if(m){loginMsg=m;render();return}S.tela="dash";render();sbSync()}
 else if(a==="syncnow"){if(navigator.onLine===false){toast("Sem internet agora");return}await sbSync();toast(sbErr?"Não foi possível sincronizar":"Sincronizado");render()}
 else if(a==="sair")sbSair();
-else if(a==="pend"){S.fet=d.i;S.fst="";S.fdt="";S.fx="";S.fp="";S.fcc="";S.busca="";S.via="";S.tela="lista";render();scrollTo(0,0)}
+else if(a==="pend"){S.fet=d.i;S.fes="p";S.fst="";S.fdt="";S.fx="";S.fp="";S.fcc="";S.busca="";S.via="";S.tela="lista";render();scrollTo(0,0)}
 else if(a==="impsec"){S.imp.open[d.s]=!S.imp.open[d.s];const y=scrollY;render();scrollTo(0,y)}
 else if(a==="imptog"){const I=S.imp,i=+d.i;if(d.g==="novos")I.novos[i].sel=!I.novos[i].sel;else{const x=I[d.g][i];if(d.j==="*"){const all=!x.chg.every(c=>c.sel);x.chg.forEach(c=>c.sel=all)}else x.chg[+d.j].sel=!x.chg[+d.j].sel}const y=scrollY;render();scrollTo(0,y)}
 else if(a==="impok")impAplicar(d.m);
@@ -389,7 +398,8 @@ else if(a==="xls")relXls();
 else if(a==="zap")relZap();
 else if(a==="fdt"){S.fdt=d.d;S.fx=d.x;S.fst="";S.fp="";S.fcc="";S.fet="";S.busca="";S.tela=d.x==="ok"?"lista":"etapas";S.via=d.x==="ok"?"dash":"";if(d.x!=="ok")S.mx=db.filter(v=>(d.d==="sem"?!v.data:v.data===d.d)&&(d.x?stx(v)===d.x:prog(v)<100)).map(v=>v.id);render();scrollTo(0,0)}
 else if(a==="mx"){const v=db.find(x=>x.id===d.id),k=+d.i;if(!aplica(v,k))return;v.etapas[k]=v.etapas[k]?false:hoje();salvar();const w=$("#mxw"),sl=w?w.scrollLeft:0,st=w?w.scrollTop:0;render();const w2=$("#mxw");if(w2){w2.scrollLeft=sl;w2.scrollTop=st}}
-else if(a==="limpar"){S.fdt="";S.fx="";S.fet="";S.via="";render()}
+else if(a==="limpar"){S.fdt="";S.fx="";S.fet="";S.fes="p";S.fst="";S.fp="";S.fcc="";S.busca="";S.via="";render()}
+else if(a==="fes"){S.fes=d.v;render()}
 else if(a==="inisalvar"){const x=$("#ini").value;if(!x){toast("Escolha a data");return}db.find(v=>v.id===S.id).inicio=x;salvar();toast("Início salvo");render()}
 else if(a==="pzsalvar"){prazos=ETAPAS.map((_,i)=>Math.max(0,parseInt($("#pz"+i).value)||0));try{localStorage.setItem("appPai.prazos.v1",JSON.stringify(prazos))}catch(x){}LW("appPai.prazos.u",Date.now());cfgDirty.prazos=1;persistSync();sbSchedule();toast("Prazos salvos");render()}
 else if(a==="metasalvar"){meta.total=Math.max(0,parseInt($("#meta").value)||0);try{localStorage.setItem("appPai.meta.v1",JSON.stringify(meta))}catch(x){}meta._u=Date.now();LW("appPai.meta.v1",meta);cfgDirty.meta=1;persistSync();sbSchedule();toast("Meta salva");render()}
