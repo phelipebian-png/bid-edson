@@ -279,36 +279,73 @@ function backup(){return hdr("Backup","Salve e restaure seus dados")+`<main>
 <p>${memOnly?"⚠️ Este aparelho não está guardando os dados. Faça backup agora.":"Os dados ficam salvos neste aparelho. Faça um backup de vez em quando."}</p>
 <button class="btn" data-a="exportar">Salvar backup (arquivo)</button>
 <button class="btn sec" data-a="copiar">Copiar backup como texto</button>
-${syncUI()}<h2>Importar planilha Excel</h2><p style="font-size:13px;color:var(--cz);margin:0 0 8px">Aceita planilhas com as colunas do papel (Chassi, Frota, Placa, Prioridade, Marca, Tipo, Modelo, Tipo de medição, CC Entrega, Data de liberação e as etapas). Só entram frotas que ainda não existem no app.</p>
-<input type="file" id="xarq" accept=".xlsx,.xls,.csv"><h2>Restaurar</h2>
+${syncUI()}<h2>Importar planilha Excel</h2><p style="font-size:13px;color:var(--cz);margin:0 0 8px">Aceita planilhas com as colunas do papel (Chassi, Frota, Placa, Prioridade, Marca, Tipo, Modelo, Tipo de medição, CC Entrega, Data de liberação e as etapas). Antes de gravar, o app compara com o que já existe e mostra o que é novo, o que mudou e o que diverge.</p>
+<input type="file" id="xarq" accept=".xlsx,.xls,.csv">${histUI()}<h2>Restaurar</h2>
 <input type="file" id="arq" accept=".json,application/json">
 <label>…ou cole o texto do backup</label><textarea id="txt" placeholder="Cole aqui"></textarea>
 <button class="btn sec" data-a="importar">Restaurar do texto</button>
 <p style="color:var(--cz);font-size:13px">Restaurar adiciona e atualiza os caminhões do backup. Não apaga os que já estão no app.</p></main>`+nav()}
 function render(){const a=$("#app");
 if(!SS){a.innerHTML=loginTela();return}
-a.innerHTML=({lista,novo:form,detalhe,dash,backup,etapas:matriz,rel:relTela})[S.tela]();
+a.innerHTML=({lista,novo:form,detalhe,dash,backup,etapas:matriz,rel:relTela,imp:impTela})[S.tela]();
 const b=$("#busca");if(b){b.oninput=e=>{S.busca=e.target.value;const p=e.target.selectionStart;render();const n=$("#busca");n.focus();n.setSelectionRange(p,p)}}
 const xf=$("#xarq");if(xf)xf.onchange=e=>importarXls(e.target.files[0]);const f=$("#arq");if(f)f.onchange=async e=>{const t=await e.target.files[0].text();restaurar(t)}}
-const nz=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const nz=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const ETRX=[/^documentacao/,/^anp/,/^cetem/,/^afericao|^tacografo/,/^implementacao$|^implementacao(?!dora)/,/^checklist|^oficina/,/^adesiv/,/^borrach/,/^(inst)?sensormaneco|^maneco/,/^sensor(de)?tanque|^stanque/,/^lavador/,/^(instalacao)?rastreador/];
 const CAMPOS={chassi:/^chassi$/,frota:/^frota$/,placa:/^placa$/,prio:/^prioridade$/,marca:/^(marcadochassi|fabricantechassi|marca)$/,tipo:/^tipo$/,modelo:/^modelo$/,medicao:/^(tipodemedicao|sistemademedicao|medicao)$/,cc:/^ccentrega$/,ccPlan:/^ccplanejado$/,data:/^(dataliberacaoautomotivo|datadeentregaprevistaautomotiva|dataliberacao)$/,impl:/^implementadora$/};
 const dstr=x=>x instanceof Date&&!isNaN(x)?new Date(x.getTime()+12*36e5).toISOString().slice(0,10):"";
 const tcase=x=>String(x||"").trim().toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/\s(De|Do|Da)\s/g,m=>m.toLowerCase());
-async function importarXls(file){if(!file)return;try{const X=await loadXlsx(),wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});let add=0,dup=0,ign=0;const fr=new Set(db.map(v=>String(v.frota)));
+const stageVal=x=>{if(x==null||x==="")return undefined;if(x instanceof Date)return dstr(x)||true;if(x===true)return true;if(x===false)return false;const s=String(x).trim();if(!s)return undefined;return /^(s|x|1|✓|✔)$/i.test(s)||/^(sim|conclu|feito|ok)/i.test(s)};
+const comb=(a,b)=>typeof a==="string"?a:typeof b==="string"?b:(a===true||b===true)?true:(a===false||b===false)?false:undefined;
+async function parseXls(file){const X=await loadXlsx(),wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});const mapa=new Map();let ign=0;
 for(const nm of wb.SheetNames){const ws=wb.Sheets[nm];if(wb.Workbook&&wb.Workbook.Sheets){const m=wb.Workbook.Sheets.find(s=>s.name===nm);if(m&&m.Hidden)continue}
 const rows=X.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});const hi=rows.findIndex(r=>r&&r.some(c=>nz(c)==="frota"));if(hi<0)continue;
 const hd=rows[hi].map(nz),col={},et={};hd.forEach((c,i)=>{for(const k in CAMPOS)if(col[k]==null&&CAMPOS[k].test(c))col[k]=i;ETRX.forEach((r,k)=>{if(et[k]==null&&r.test(c))et[k]=i})});
 for(const r of rows.slice(hi+1)){const g=k=>col[k]==null?null:r[col[k]];const frota=String(g("frota")??"").trim();if(!frota||frota==="0"){ign++;continue}
-if(fr.has(frota)){dup++;continue}
 let tipo=g("tipo");tipo=tipo instanceof Date?"3/4":({TOCO:"TOCO","3/4":"3/4","3/4 TRUCK":"3/4 truck",UTILITARIO:"Utilitário","UTILITÁRIO":"Utilitário",TRUCK:"Truck","BI TRUCK":"BI TRUCK"})[String(tipo||"").trim().toUpperCase()]||String(tipo||"").trim();
 let marca=String(g("marca")||"").trim();if(/mercedes/i.test(marca))marca="Mercedes-Benz";const ch=String(g("chassi")||"").trim();
 if(ch.startsWith("9BM"))marca="Mercedes-Benz";else if(ch.startsWith("93Z"))marca="Iveco";else if(ch.startsWith("953"))marca="Volkswagen";
 const pl=String(g("placa")||"").replace(/\s+/g,"").toUpperCase();
-const v={id:"f"+frota,chassi:ch,frota,placa:/^(0|#N\/A)$/i.test(pl)?"":pl,prio:String(g("prio")||"").trim().toUpperCase(),marca,tipo,modelo:String(g("modelo")??"").trim(),medicao:String(g("medicao")||"").trim().toUpperCase(),cc:tcase(g("cc")),ccPlan:tcase(g("ccPlan")),data:dstr(g("data")),impl:String(g("impl")||"").trim(),inicio:"",entImpl:"",obs:"",docStatus:"",efetiva:"",
-etapas:ETAPAS.map((_,k)=>{const x=et[k]==null?null:r[et[k]];return x instanceof Date?dstr(x):(x===true||/^(sim|s|x|ok|✓|✔|conclu|feito|1)/i.test(String(x||"").trim()))})};
-db.push(v);fr.add(frota);add++;if(v.cc&&!CCS.includes(v.cc))CCS.push(v.cc)}}
-salvar();toast(add+" veículos importados"+(dup?", "+dup+" já existiam":"")+(ign?", "+ign+" linhas ignoradas":""));render()}catch(e){toast("Não foi possível ler a planilha. Confira se tem a coluna Frota.")}}
+const f={chassi:ch,placa:/^(0|#N\/A)$/i.test(pl)?"":pl,prio:String(g("prio")||"").trim().toUpperCase(),marca,tipo,modelo:String(g("modelo")??"").trim(),medicao:String(g("medicao")||"").trim().toUpperCase(),cc:tcase(g("cc")),ccPlan:tcase(g("ccPlan")),data:dstr(g("data")),impl:String(g("impl")||"").trim()};
+const e=ETAPAS.map((_,k)=>et[k]==null?undefined:stageVal(r[et[k]]));const old=mapa.get(frota);
+if(!old)mapa.set(frota,{frota,f,e});else{for(const k in f)if(f[k])old.f[k]=f[k];old.e=old.e.map((x,k)=>comb(x,e[k]))}}}
+return{pl:[...mapa.values()],ign}}
+const FL={chassi:"Chassi",placa:"Placa",prio:"Prioridade",marca:"Marca",tipo:"Tipo",modelo:"Modelo",medicao:"Medição",cc:"CC Entrega",ccPlan:"CC Planejado",data:"Data de liberação",impl:"Implementadora"};
+const eqv=(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase();
+const shw=(k,x)=>!x?"vazio":k==="data"?fdata(x):x;
+const shs=x=>x===true?"concluída":typeof x==="string"&&x?"concluída em "+fdata(x):"pendente";
+function impComparar(pl,ign,nome){const byF=new Map(db.map(v=>[String(v.frota).trim(),v])),byC=new Map(db.filter(v=>v.chassi).map(v=>[v.chassi.toUpperCase(),v]));
+const I={nome,open:{novos:1,atual:1,conf:1},novos:[],atual:[],conf:[],iguais:0,ign};
+pl.forEach(p=>{const v=byF.get(p.frota);
+if(!v){const c=p.f.chassi&&byC.get(p.f.chassi.toUpperCase());if(c)I.conf.push({id:null,fr:p.frota,msg:"O chassi "+p.f.chassi+" já está na frota "+c.frota+" do app. Não foi importado como veículo novo.",chg:[]});else I.novos.push({p,sel:true});return}
+const seg=[],cf=[];
+for(const k in FL){const n=p.f[k];if(!n||eqv(v[k],n))continue;const c={t:"campo",k,label:FL[k],a:shw(k,v[k]),b:shw(k,n),d:n};if(!v[k])seg.push({...c,sel:true});else cf.push({...c,sel:false})}
+p.e.forEach((x,k)=>{if(x===undefined||!aplica(v,k))return;const o=v.etapas[k];if(x&&!o)seg.push({t:"etapa",k,label:"Etapa: "+ETAPAS[k],a:"pendente",b:shs(x),d:x,sel:true});else if(x===false&&o)cf.push({t:"etapa",k,label:"Etapa: "+ETAPAS[k],a:shs(o),b:"pendente (na planilha)",d:false,sel:false})});
+if(p.f.chassi&&v.chassi&&p.f.chassi.toUpperCase()!==v.chassi.toUpperCase()){I.conf.push({id:v.id,fr:v.frota,msg:"O chassi da planilha ("+p.f.chassi+") é diferente do chassi do app ("+v.chassi+"). Pode ser outro veículo com a mesma frota. Nada foi marcado.",chg:[...seg,...cf].map(c=>({...c,sel:false}))});return}
+if(seg.length)I.atual.push({id:v.id,fr:v.frota,chg:seg});
+if(cf.length)I.conf.push({id:v.id,fr:v.frota,msg:"A planilha diverge do que está no app. Nada foi marcado: escolha o que aceitar.",chg:cf});
+if(!seg.length&&!cf.length)I.iguais++});
+return I}
+async function importarXls(file){if(!file)return;try{toast("Lendo a planilha...");const r=await parseXls(file);if(!r.pl.length){toast("Não encontrei a coluna Frota nessa planilha");return}
+S.imp=impComparar(r.pl,r.ign,file.name);S.tela="imp";render();scrollTo(0,0)}catch(e){toast("Não foi possível ler a planilha. Confira se tem a coluna Frota.")}}
+function novoVeic(p){return{id:"f"+p.frota,frota:p.frota,...p.f,inicio:"",entImpl:"",obs:"",docStatus:"",efetiva:"",etapas:p.e.map(x=>x===undefined?false:x)}}
+function impAplicar(modo){const I=S.imp;if(!I)return;if(modo==="seguro"){I.novos.forEach(x=>x.sel=true);I.atual.forEach(a=>a.chg.forEach(c=>c.sel=true));I.conf.forEach(a=>a.chg.forEach(c=>c.sel=false))}
+let n=0;const mud=new Set();
+I.novos.forEach(x=>{if(x.sel&&!db.some(v=>String(v.frota).trim()===x.p.frota)){const v=novoVeic(x.p);db.push(v);n++;if(v.cc&&!CCS.includes(v.cc))CCS.push(v.cc)}});
+[...I.atual,...I.conf].forEach(a=>{const v=db.find(x=>x.id===a.id);if(!v)return;let ch=false;a.chg.forEach(c=>{if(!c.sel)return;if(c.t==="campo")v[c.k]=c.d;else v.etapas[c.k]=c.d;ch=true});if(ch)mud.add(a.id)});
+salvar();addHist({novos:n,atual:mud.size,iguais:I.iguais,arq:I.nome});toast(n+" novos, "+mud.size+" atualizados");S.imp=null;S.tela="lista";S.fst="";S.fdt="";S.fx="";S.via="";S.fet="";render();scrollTo(0,0)}
+function impTela(){const I=S.imp;if(!I){S.tela="backup";return backup()}
+const cs=l=>l.reduce((a,x)=>a+x.chg.filter(c=>c.sel).length,0),seg=I.atual.reduce((a,x)=>a+x.chg.length,0);
+const tg=(g,i,j,on)=>`<button class="cx ${on?"on":""}" style="width:32px;height:32px;font-size:18px;flex:none" data-a="imptog" data-g="${g}" data-i="${i}" data-j="${j}">${on?"✓":""}</button>`;
+const sec=(k,t,n,body)=>`<button class="fchip" data-a="impsec" data-s="${k}"><span>${t} (${n})</span><span>${I.open[k]?"−":"+"}</span></button>${I.open[k]?body:""}`;
+const vb=(g,l)=>l.map((a,i)=>`<div class="v" style="cursor:default"><div class="top"><span class="f" style="font-size:16px">Frota ${esc(a.fr)}</span>${a.chg.length?`<button class="lnk" style="padding:0" data-a="imptog" data-g="${g}" data-i="${i}" data-j="*">marcar/desmarcar todos</button>`:""}</div>${a.msg?`<div class="s" style="color:var(--vm);margin:4px 0 6px">${esc(a.msg)}</div>`:""}${a.chg.map((c,j)=>`<div style="display:flex;gap:10px;align-items:center;margin:8px 0">${tg(g,i,j,c.sel)}<div style="font-size:13px"><b>${esc(c.label)}</b><br>${esc(c.a)} → ${esc(c.b)}</div></div>`).join("")}</div>`).join("");
+const nv=I.novos.map((x,i)=>`<div class="v" style="cursor:default;display:flex;gap:10px;align-items:center">${tg("novos",i,"-",x.sel)}<div style="font-size:13px"><b>Frota ${esc(x.p.frota)}</b> · ${esc(x.p.f.placa||"sem placa")} · ${esc(x.p.f.cc||"—")}<br>${esc(x.p.f.modelo||"—")} · ${x.p.e.filter(y=>y).length} etapas concluídas</div></div>`).join("");
+return hdr("Importar planilha",I.nome,true)+`<main><div class="cards" style="margin-bottom:8px"><div class="card c-vd"><b>${I.novos.length}</b><span>Novos</span></div><div class="card c-az"><b>${I.atual.length}</b><span>Atualizados</span></div><div class="card c-cz"><b>${I.iguais}</b><span>Sem mudança</span></div><div class="card c-vm"><b>${I.conf.length}</b><span>Conflitos</span></div></div>
+<p style="font-size:13px;color:var(--cz);margin:0 0 8px">Nada foi gravado ainda. Etapa marcada nunca é desmarcada sozinha, e campos já preenchidos só mudam se você aceitar.${I.ign?" "+I.ign+" linhas sem frota foram ignoradas.":""}</p>
+<button class="btn" style="margin-top:0" data-a="impok" data-m="seguro">Aplicar tudo seguro (${I.novos.length} novos, ${seg} alterações)</button>
+<button class="btn sec" data-a="impok" data-m="sel">Aplicar selecionados (${I.novos.filter(x=>x.sel).length+cs(I.atual)+cs(I.conf)})</button>
+${sec("novos","Novos",I.novos.length,nv)}${sec("atual","Atualizados",I.atual.length,vb("atual",I.atual))}${sec("conf","Conflitos",I.conf.length,vb("conf",I.conf))}
+<p style="font-size:13px;color:var(--cz)">${I.iguais} veículos já estão iguais ao app.</p><button class="btn red" data-a="voltar">Cancelar</button></main>`+nav()}
 function restaurar(t){try{const d=JSON.parse(t);const l=Array.isArray(d)?d:d.caminhoes;if(!Array.isArray(l))throw 0;
 l.forEach(v=>{v=mig({...v,etapas:[...(v.etapas||[])]});v={...v,etapas:ETAPAS.map((_,i)=>v.etapas[i]||false)};if(!v.id)v.id="f"+v.frota;const k=db.findIndex(x=>x.id===v.id);if(k>=0)db[k]=v;else db.push(v)});salvar();toast("Backup restaurado: "+l.length+" caminhões");S.tela="lista";render()}catch(e){toast("Backup inválido")}}
 const bkp=()=>JSON.stringify({versao:1,data:new Date().toISOString(),caminhoes:db},null,1);
@@ -321,7 +358,8 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-a]")
 if(a==="ir"){if(d.k==="novo"){S.ed={id:Date.now().toString(36),chassi:"",frota:"",placa:"",prio:"P1",marca:"",tipo:"",modelo:"",medicao:"",cc:"",data:"",etapas:ETAPAS.map(()=>false),ccPlan:"",impl:"",entImpl:"",obs:"",inicio:""}}S.tela=d.k;S.via="";if(d.k==="lista"){S.fst="";S.fdt="";S.fx="";S.fet="";}render();scrollTo(0,0)}
 else if(a==="fst"){S.fst=d.v;S.fdt="";S.fx="";S.via="";S.fet="";S.tela="lista";render();scrollTo(0,0)}
 else if(a==="abrir"){S.id=d.id;S.tela="detalhe";render();scrollTo(0,0)}
-else if(a==="voltar"){if(S.tela==="etapas"){S.tela="dash";S.fdt="";S.fx="";S.via=""}
+else if(a==="voltar"){if(S.tela==="imp"){S.imp=null;S.tela="backup";render();scrollTo(0,0);return}
+if(S.tela==="etapas"){S.tela="dash";S.fdt="";S.fx="";S.via=""}
 else if(S.tela==="lista"&&S.via==="dash"){S.tela="dash";S.fdt="";S.fx="";S.via=""}
 else S.tela="lista";render();scrollTo(0,0)}
 else if(a==="chip"){S.ed[d.f]=S.ed[d.f]===d.v&&d.f!=="prio"?"":d.v;const y=scrollY;render();scrollTo(0,y)}
@@ -336,6 +374,9 @@ else if(a==="copiar")copiar();
 else if(a==="entrar"){const em=$("#lem").value.trim(),pw=$("#lpw").value;if(!em||!pw){$("#lerr").textContent="Preencha e-mail e senha.";return}t.disabled=true;t.textContent="Entrando...";let m;try{m=await sbLogin(em,pw)}catch(x){m="Sem conexão. Conecte à internet para entrar."}if(m){loginMsg=m;render();return}S.tela="dash";render();sbSync()}
 else if(a==="syncnow"){if(navigator.onLine===false){toast("Sem internet agora");return}await sbSync();toast(sbErr?"Não foi possível sincronizar":"Sincronizado");render()}
 else if(a==="sair")sbSair();
+else if(a==="impsec"){S.imp.open[d.s]=!S.imp.open[d.s];const y=scrollY;render();scrollTo(0,y)}
+else if(a==="imptog"){const I=S.imp,i=+d.i;if(d.g==="novos")I.novos[i].sel=!I.novos[i].sel;else{const x=I[d.g][i];if(d.j==="*"){const all=!x.chg.every(c=>c.sel);x.chg.forEach(c=>c.sel=all)}else x.chg[+d.j].sel=!x.chg[+d.j].sel}const y=scrollY;render();scrollTo(0,y)}
+else if(a==="impok")impAplicar(d.m);
 else if(a==="diag"){const o=$("#diag");o.textContent="Testando...";const L=[];const q=async(n,path,opt)=>{try{const r=await sbReq(path,opt||{method:"GET"});L.push(n+": ok"+(Array.isArray(r)?" ("+r.length+" linhas)":""))}catch(e){L.push(n+": ERRO "+String(e.message||e).slice(0,200))}};
 L.push("Conta: "+(SS?SS.email:"sem sessão"));L.push("Veículos neste aparelho: "+db.length+" · pendentes: "+pendentes());
 await q("Ler veículos do banco","/rest/v1/veiculos?select=id&limit=1000");await q("Ler configurações","/rest/v1/config?select=chave");
@@ -387,7 +428,8 @@ if(r.excluido){if(loc&&(d._u||0)>=(loc._u||0)){db.splice(i,1);delete snap[r.id];
 else if(!loc||(d._u||0)>(loc._u||0)){const v=mig({...d,id:r.id,etapas:[...(d.etapas||[])]});v.etapas=ETAPAS.map((_,k)=>v.etapas[k]||false);if(i>=0)db[i]=v;else db.push(v);snap[r.id]=stab(v);delete dirty[r.id];delete tomb[r.id];ch=true}
 if(r.atualizado_em>lastSync)lastSync=r.atualizado_em});
 const cf=await sbReq("/rest/v1/config?select=chave,valor",{method:"GET"});
-(cf||[]).forEach(c=>{const v=c.valor||{};if(c.chave==="meta"&&(v._u||0)>(meta._u||0)&&!cfgDirty.meta){meta=v;LW("appPai.meta.v1",meta);ch=true}
+(cf||[]).forEach(c=>{if(c.chave==="hist"&&c.valor&&Array.isArray(c.valor.v)){const ids=new Set(hist.map(x=>x.id)),nw=c.valor.v.filter(x=>x&&x.id&&!ids.has(x.id));if(nw.length){hist=[...hist,...nw].sort((a,b)=>String(b.q).localeCompare(String(a.q))).slice(0,100);LW("appPai.hist",hist);ch=true}}
+const v=c.valor||{};if(c.chave==="meta"&&(v._u||0)>(meta._u||0)&&!cfgDirty.meta){meta=v;LW("appPai.meta.v1",meta);ch=true}
 if(c.chave==="prazos"&&Array.isArray(v.v)&&v.v.length===ETAPAS.length&&(v._u||0)>LS("appPai.prazos.u",0)&&!cfgDirty.prazos){prazos=v.v;LW("appPai.prazos.v1",prazos);LW("appPai.prazos.u",v._u);ch=true}});
 const ids=Object.keys(dirty),tids=Object.keys(tomb),sent={};
 const body=[];ids.forEach(id=>{const v=db.find(x=>x.id===id);if(v){sent[id]=v._u;body.push({id,dados:v,excluido:false})}else delete dirty[id]});
@@ -395,6 +437,7 @@ tids.forEach(id=>body.push({id,dados:{id,_u:tomb[id]},excluido:true}));
 if(body.length){await sbReq("/rest/v1/veiculos?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(body)});
 ids.forEach(id=>{const v=db.find(x=>x.id===id);if(!v||v._u===sent[id])delete dirty[id]});tids.forEach(id=>delete tomb[id])}
 const cb=[];if(cfgDirty.meta)cb.push({chave:"meta",valor:meta});if(cfgDirty.prazos)cb.push({chave:"prazos",valor:{v:prazos,_u:LS("appPai.prazos.u",Date.now())}});
+if(cfgDirty.hist)cb.push({chave:"hist",valor:{v:hist,_u:Date.now()}});
 if(cb.length){await sbReq("/rest/v1/config?on_conflict=chave",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(cb)});cfgDirty={}}
 sbErr="";sbErrDet="";sbAt=new Date().toTimeString().slice(0,5)}catch(e){sbErrDet=String(e&&e.message||e);sbErr=SS?(e instanceof TypeError?"Sem conexão":"Erro ao sincronizar"):"";if(!SS){render()}}
 syncing=false;LW(KEY,db);persistSync();sbChip();
@@ -405,6 +448,9 @@ function loginTela(){return `<header><img class="lg" src="logo.png" alt="Lwart">
 <p id="lerr" class="late" style="margin:10px 0 0">${esc(loginMsg)}</p><button class="btn" data-a="entrar">Entrar</button></main>`}
 function syncUI(){return `<h2>Conta e sincronização</h2><div class="v" style="cursor:default"><div style="font-size:14px">Conectado como <b>${esc(SS?SS.email:"")}</b></div><div class="s" style="margin:4px 0 0">${esc(chipTxt())}${sbAt?" · última sincronização "+sbAt:""}</div></div>
 ${sbErrDet?`<div class="v late" style="cursor:default;font-size:12px;word-break:break-all;font-weight:400">Detalhe do erro: ${esc(sbErrDet)}</div>`:""}<button class="btn" data-a="syncnow">Sincronizar agora</button><button class="btn sec" data-a="diag">Testar conexão com o banco</button><pre id="diag" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0"></pre><button class="btn red" data-a="sair">Sair da conta</button>`}
+var hist=LS("appPai.hist",[]);
+function addHist(e){hist.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,6),q:new Date().toISOString(),quem:SS?SS.email:"",...e});hist=hist.slice(0,100);LW("appPai.hist",hist);cfgDirty.hist=1;persistSync();sbSchedule()}
+function histUI(){if(!hist.length)return"";return `<h2>Histórico de importações</h2>`+hist.slice(0,10).map(x=>{const d=new Date(x.q);return `<div class="v" style="cursor:default;font-size:13px"><b>${d.toLocaleDateString("pt-BR")} ${d.toTimeString().slice(0,5)}</b> · ${esc(x.quem||"—")}<br>${esc(x.arq||"")}: ${x.novos} novos, ${x.atual} atualizados, ${x.iguais} sem mudança</div>`}).join("")}
 window.addEventListener("online",()=>{sbChip();sbSync()});window.addEventListener("offline",sbChip);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sbSync()});
 setInterval(()=>{if(document.visibilityState==="visible")sbSync()},30000);
