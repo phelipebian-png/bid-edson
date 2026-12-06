@@ -86,7 +86,7 @@ const KEY="appPai.caminhoes.v1";
 let db=[],S={tela:"dash",rdt:"",rcc:"",id:null,busca:"",fp:"",fcc:"",fet:"",fes:"p",fst:"",fdt:"",fx:"",via:"",ed:null};
 try{db=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){db=[]}
 let memOnly=false;
-const mig=v=>{if(v.etapas&&v.etapas.length===11)v.etapas.splice(9,0,false);return v};
+const mig=v=>{if(v.etapas&&v.etapas.length===11)v.etapas.splice(9,0,false);if(v.etapas)v.etapas.forEach((x,k)=>{if(x===true){v.etapas[k]=new Date().toISOString().slice(0,10);(v.aprox=v.aprox||{})[k]=1}});return v};
 db.forEach(mig);SEED.forEach(mig);
 const PZ0=[5,10,15,15,20,22,25,25,25,25,28,28];
 let prazos=PZ0.slice();try{const p=JSON.parse(localStorage.getItem("appPai.prazos.v1")||"null");if(Array.isArray(p)&&(p.length===11&&p.splice(9,0,25)),Array.isArray(p)&&p.length===12)prazos=p}catch(e){}
@@ -109,7 +109,10 @@ const stx=v=>prog(v)===100?"ok":atras(v)?"at":v.etapas.some(Boolean)?"em":"ns";
 const dt=s=>new Date(s+"T12:00:00");
 const addD=(s,n)=>{const t=dt(s);t.setDate(t.getDate()+n);return t.toISOString().slice(0,10)};
 const entre=(a,b)=>Math.round((dt(b)-dt(a))/864e5);
-function prazo(i){const xs=[];db.forEach(v=>{const c=v.etapas[i];if(v.inicio&&typeof c==="string"){const d=entre(v.inicio,c);if(d>=0)xs.push(d)}});
+function inicioInfo(v){if(v.inicio)return{d:v.inicio,modo:"manual",aprox:false,k:-1};let b=null;ETAPAS.forEach((e,k)=>{const c=v.etapas[k];if(typeof c!=="string"||!aplica(v,k))return;const ap=!!(v.aprox&&v.aprox[k]);if(!b||c<b.d||(c===b.d&&b.aprox&&!ap))b={d:c,modo:"auto",aprox:ap,k}});return b}
+function inicioTxt(v){const f=inicioInfo(v);return f?fdata(f.d)+" ("+(f.modo==="manual"?"manual":"automático"+(f.aprox?", aprox.":""))+")":"—"}
+function setEt(v,k,val){if(val===true){v.etapas[k]=hoje();(v.aprox=v.aprox||{})[k]=1}else{v.etapas[k]=val;if(v.aprox)delete v.aprox[k]}}
+function prazo(i){const xs=[];db.forEach(v=>{const f=inicioInfo(v),c=v.etapas[i];if(!f||f.aprox||typeof c!=="string"||(v.aprox&&v.aprox[i])||i===f.k)return;const d=entre(f.d,c);if(d>=0)xs.push(d)});
 if(xs.length>=3)return{d:Math.round(xs.reduce((a,b)=>a+b,0)/xs.length),calc:1,n:xs.length};return{d:prazos[i],calc:0,n:xs.length}}
 const status=v=>prog(v)===100?"ok":atras(v)?"at":"em";
 const stTxt={ok:"Concluído",at:"Atrasado",em:"Em preparação"};
@@ -159,22 +162,22 @@ return hdr(novo?"Novo caminhão":"Editar caminhão","Dados do cadastro",!novo)+`
 <label>Tipo de medição</label>${chips("medicao",["TAMBOR","SENSOR"],v.medicao)}
 <label>CC Entrega</label><input data-f="cc" list="dl-cc" value="${esc(v.cc)}"><datalist id="dl-cc">${CCS.map(m=>`<option value="${esc(m)}">`).join("")}</datalist>
 <label>Data Liberação Automotivo</label><input type="date" data-f="data" value="${esc(v.data)}">
-<label>Data de início do veículo</label><input type="date" data-f="inicio" value="${esc(v.inicio)}">
+<label>Data de início (opcional: vazio = automática, da 1ª etapa concluída)</label><input type="date" data-f="inicio" value="${esc(v.inicio)}">
 <label>CC Planejado</label><input data-f="ccPlan" list="dl-cc" value="${esc(v.ccPlan)}">
 <label>Implementadora</label><input data-f="impl" value="${esc(v.impl)}">
 <label>Entrega à implementadora</label><input type="date" data-f="entImpl" value="${esc(v.entImpl)}">
 <label>Observação</label><textarea data-f="obs" style="min-height:70px;font-size:16px">${esc(v.obs)}</textarea>
 <button class="btn" data-a="salvarv">Salvar caminhão</button></main>`+nav()}
-function pzTxt(v,i){if(!v.inicio)return "Pendente";const p=prazo(i),lim=addD(v.inicio,p.d),late=lim<hoje();
+function pzTxt(v,i){const f=inicioInfo(v);if(!f)return "Pendente";const p=prazo(i),lim=addD(f.d,p.d),late=lim<hoje();
 return `Pendente · <span class="${late?"late":""}">${late?"Passou do prazo: ":"Meta: "}${fdata(lim)}</span> (${p.calc?"média de "+p.n+" veículos, "+p.d+" dias":"prazo padrão, "+p.d+" dias"})`}
 function detalhe(){const v=db.find(x=>x.id===S.id);if(!v){S.tela="lista";return lista()}
 const p=prog(v),st=status(v);
 return hdr(`Frota ${v.frota||"—"}`,`${v.placa||"sem placa"} · ${stTxt[st]}`,true)+`<main>
 <div class="pc"><div class="bar ${st==="at"?"at":""}"><i style="width:${p}%"></i></div><b>${p}%</b></div>
-<div class="info">${[["Chassi",v.chassi],["Placa",v.placa],["Marca",v.marca],["Tipo",v.tipo],["Modelo",v.modelo],["Medição",v.medicao],["CC Entrega",v.cc],["Prioridade",v.prio],["Início",fdata(v.inicio)],["Liberação",fdata(v.data)],["CC Planejado",v.ccPlan],["Implementadora",v.impl],["Entrega à implementadora",fdata(v.entImpl)],["Entrega efetiva",fdata(v.efetiva)],["Documentação (status)",v.docStatus],["Observação",v.obs]].map(([a,b])=>`<div><small>${a}</small><b>${esc(b||"—")}</b></div>`).join("")}</div>
-${v.inicio?"":`<div class="info" style="display:block"><b>Informe a data de início</b><p style="font-size:13px;color:var(--cz);margin:4px 0 8px">Sem ela o app não calcula o prazo de cada etapa.</p><input type="date" id="ini"><button class="btn sec" style="margin-top:8px;padding:12px" data-a="inisalvar">Salvar início</button></div>`}
+<div class="info">${[["Chassi",v.chassi],["Placa",v.placa],["Marca",v.marca],["Tipo",v.tipo],["Modelo",v.modelo],["Medição",v.medicao],["CC Entrega",v.cc],["Prioridade",v.prio],["Início",inicioTxt(v)],["Liberação",fdata(v.data)],["CC Planejado",v.ccPlan],["Implementadora",v.impl],["Entrega à implementadora",fdata(v.entImpl)],["Entrega efetiva",fdata(v.efetiva)],["Documentação (status)",v.docStatus],["Observação",v.obs]].map(([a,b])=>`<div><small>${a}</small><b>${esc(b||"—")}</b></div>`).join("")}</div>
+<div class="info" style="display:block"><b>Data de início</b><p style="font-size:13px;color:var(--cz);margin:4px 0 8px">${v.inicio?"Definida à mão.":(inicioInfo(v)?"Automática: é a data da primeira etapa concluída ("+esc(ETAPAS[inicioInfo(v).k])+(inicioInfo(v).aprox?", data aproximada da importação":"")+").":"Automática: será a data da primeira etapa que você marcar.")}</p><input type="date" id="ini" value="${esc(v.inicio||"")}"><button class="btn sec" style="margin-top:8px;padding:12px" data-a="inisalvar">Definir início manual</button>${v.inicio?`<button class="lnk" data-a="iniauto">Voltar ao automático</button>`:""}</div>
 <h2>Etapas do processo</h2>
-${ETAPAS.map((e,i)=>!aplica(v,i)?`<div class="step" style="opacity:.45;margin-bottom:8px"><span class="ck"></span><span><b>${esc(e)}</b><small>Não se aplica (só medição por sensor)</small></span></div>`:`<div style="margin-bottom:8px"><button class="step ${v.etapas[i]?"ok":""}" style="margin:0" data-a="etapa" data-i="${i}"><span class="ck">${v.etapas[i]?"✓":""}</span><span><b>${esc(e)}</b><small>${v.etapas[i]?(v.etapas[i]===true?"Concluída":"Concluída em "+fdata(v.etapas[i])):pzTxt(v,i)}</small></span></button>${v.etapas[i]?`<button class="lnk" data-a="etdata" data-i="${i}">Alterar data de conclusão</button>`:""}</div>`).join("")}
+${ETAPAS.map((e,i)=>!aplica(v,i)?`<div class="step" style="opacity:.45;margin-bottom:8px"><span class="ck"></span><span><b>${esc(e)}</b><small>Não se aplica (só medição por sensor)</small></span></div>`:`<div style="margin-bottom:8px"><button class="step ${v.etapas[i]?"ok":""}" style="margin:0" data-a="etapa" data-i="${i}"><span class="ck">${v.etapas[i]?"✓":""}</span><span><b>${esc(e)}</b><small>${v.etapas[i]?(v.etapas[i]===true?"Concluída":"Concluída em "+fdata(v.etapas[i])+(v.aprox&&v.aprox[i]?" (aprox.)":"")):pzTxt(v,i)}</small></span></button>${v.etapas[i]?`<button class="lnk" data-a="etdata" data-i="${i}">Alterar data de conclusão</button>`:""}</div>`).join("")}
 <button class="btn sec" data-a="editar">Editar dados</button>
 <button class="btn red" data-a="excluir">Excluir caminhão</button></main>`+nav()}
 function bar(l,val,max,sub,cls){const p=max?Math.round(val/max*100):0;return `<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(l)}</span><b>${sub??val}</b></div><div class="bar ${cls||""}"><i style="width:${p}%"></i></div></div>`}
@@ -187,7 +190,7 @@ return ds.map(d=>{const a=db.filter(v=>(v.data||"sem")===d),c=x=>a.filter(v=>stx
 const b=(x,l,cl)=>`<button class="mini ${cl}" data-a="fdt" data-d="${d}" data-x="${x}" ${c(x)?"":"disabled"}><b>${c(x)}</b>${l}</button>`;
 return `<div class="v" style="cursor:default"><button style="all:unset;display:flex;justify-content:space-between;width:100%" data-a="fdt" data-d="${d}" data-x=""><b class="f" style="font-size:17px">${d==="sem"?"Sem data":fdata(d)}</b><span><b>${em}</b> em preparação · ${a.length} no total ›</span></button>
 <div class="g4">${b("ns","Não iniciados","c-cz")}${b("em","Em andamento","c-az")}${b("at","Atrasados","c-vm")}${b("ok","Concluídos","c-vd")}</div></div>`}).join("")}
-function prazosUI(){return `<h2>Prazo por etapa (dias desde o início do veículo)</h2><p style="font-size:13px;color:var(--cz);margin:0 0 8px">O prazo padrão é uma estimativa inicial, ajuste como quiser. Quando houver 3 ou mais veículos com data de conclusão registrada no app, o prazo passa a ser a média real.</p>
+function prazosUI(){return `<h2>Prazo por etapa (dias desde o início do veículo)</h2><p style="font-size:13px;color:var(--cz);margin:0 0 8px">O prazo padrão é uma estimativa inicial, ajuste como quiser. O início de cada veículo é a data da primeira etapa concluída. Quando houver 3 ou mais veículos com data de conclusão registrada no app, o prazo passa a ser a média real. Datas aproximadas de importação não entram na média.</p>
 ${ETAPAS.map((e,i)=>{const p=prazo(i);return `<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><div style="flex:1;font-size:14px"><b>${esc(e)}</b><br><small style="color:var(--cz)">${p.calc?"Em uso: média real "+p.d+" dias ("+p.n+" veículos)":"Em uso: padrão"+(p.n?" ("+p.n+" com data, faltam "+(3-p.n)+")":" (sem dados reais ainda)")}</small></div><input id="pz${i}" type="number" inputmode="numeric" style="width:84px" value="${prazos[i]}"></div>`}).join("")}
 <button class="btn sec" data-a="pzsalvar">Salvar prazos padrão</button>`}
 function dash(){const n=db.length,lib=db.filter(v=>prog(v)===100).length,tot=meta.total||n;
@@ -337,11 +340,11 @@ if(!seg.length&&!cf.length)I.iguais++});
 return I}
 async function importarXls(file){if(!file)return;try{toast("Lendo a planilha...");const r=await parseXls(file);if(!r.pl.length){toast("Não encontrei a coluna Frota nessa planilha");return}
 S.imp=impComparar(r.pl,r.ign,file.name);S.tela="imp";render();scrollTo(0,0)}catch(e){toast("Não foi possível ler a planilha. Confira se tem a coluna Frota.")}}
-function novoVeic(p){return{id:"f"+p.frota,frota:p.frota,...p.f,inicio:"",entImpl:"",obs:"",docStatus:"",efetiva:"",etapas:p.e.map(x=>x===undefined?false:x)}}
+function novoVeic(p){return{id:"f"+p.frota,frota:p.frota,...p.f,inicio:"",entImpl:"",obs:"",docStatus:"",efetiva:"",etapas:p.e.map(x=>x===undefined?false:x===true?hoje():x),aprox:Object.fromEntries(p.e.map((x,k)=>[k,x]).filter(([k,x])=>x===true).map(([k])=>[k,1]))}}
 function impAplicar(modo){const I=S.imp;if(!I)return;if(modo==="seguro"){I.novos.forEach(x=>x.sel=true);I.atual.forEach(a=>a.chg.forEach(c=>c.sel=true));I.conf.forEach(a=>a.chg.forEach(c=>c.sel=false))}
 let n=0;const mud=new Set();
 I.novos.forEach(x=>{if(x.sel&&!db.some(v=>String(v.frota).trim()===x.p.frota)){const v=novoVeic(x.p);db.push(v);n++;if(v.cc&&!CCS.includes(v.cc))CCS.push(v.cc)}});
-[...I.atual,...I.conf].forEach(a=>{const v=db.find(x=>x.id===a.id);if(!v)return;let ch=false;a.chg.forEach(c=>{if(!c.sel)return;if(c.t==="campo")v[c.k]=c.d;else v.etapas[c.k]=c.d;ch=true});if(ch)mud.add(a.id)});
+[...I.atual,...I.conf].forEach(a=>{const v=db.find(x=>x.id===a.id);if(!v)return;let ch=false;a.chg.forEach(c=>{if(!c.sel)return;if(c.t==="campo")v[c.k]=c.d;else setEt(v,c.k,c.d);ch=true});if(ch)mud.add(a.id)});
 salvar();addHist({novos:n,atual:mud.size,iguais:I.iguais,arq:I.nome});toast(n+" novos, "+mud.size+" atualizados");S.imp=null;S.tela="lista";S.fst="";S.fdt="";S.fx="";S.via="";S.fet="";render();scrollTo(0,0)}
 function impTela(){const I=S.imp;if(!I){S.tela="backup";return backup()}
 const cs=l=>l.reduce((a,x)=>a+x.chg.filter(c=>c.sel).length,0),seg=I.atual.reduce((a,x)=>a+x.chg.length,0);
@@ -376,7 +379,7 @@ else if(a==="salvarv"){const v=S.ed;if(!v.frota&&!v.placa&&!v.chassi){toast("Inf
 if(v.frota&&db.some(x=>x.id!==v.id&&String(x.frota)===String(v.frota))){toast("Já existe um veículo com essa frota");return}
 const i=db.findIndex(x=>x.id===v.id);if(i<0)db.unshift(v);else db[i]=v;salvar();S.id=v.id;S.tela="detalhe";toast("Caminhão salvo");render();scrollTo(0,0)}
 else if(a==="editar"){S.ed=JSON.parse(JSON.stringify(db.find(x=>x.id===S.id)));S.tela="novo";render();scrollTo(0,0)}
-else if(a==="etapa"){const v=db.find(x=>x.id===S.id),i=+d.i;if(!aplica(v,i))return;v.etapas[i]=v.etapas[i]?false:hoje();salvar();const y=scrollY;render();scrollTo(0,y)}
+else if(a==="etapa"){const v=db.find(x=>x.id===S.id),i=+d.i;if(!aplica(v,i))return;setEt(v,i,v.etapas[i]?false:hoje());salvar();const y=scrollY;render();scrollTo(0,y)}
 else if(a==="excluir"){confirma("Excluir este caminhão? Não dá para desfazer.",()=>{db=db.filter(x=>x.id!==S.id);salvar();S.tela="lista";render()})}
 else if(a==="exportar"){const t=bkp();salvarArq("caminhoes-backup-"+hoje()+".json",f=>f?t:new Blob([t],{type:"application/json"}))}
 else if(a==="copiar")copiar();
@@ -392,14 +395,15 @@ L.push("Conta: "+(SS?SS.email:"sem sessão"));L.push("Veículos neste aparelho: 
 await q("Ler veículos do banco","/rest/v1/veiculos?select=id&limit=1000");await q("Ler configurações","/rest/v1/config?select=chave");
 try{await sbReq("/rest/v1/config?on_conflict=chave",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{chave:"teste",valor:{t:Date.now()}}])});L.push("Gravar no banco: ok")}catch(e){L.push("Gravar no banco: ERRO "+String(e.message||e).slice(0,200))}
 o.textContent=L.join("\n")}
-else if(a==="etdata"){const v=db.find(x=>x.id===S.id),i=+d.i,cur=typeof v.etapas[i]==="string"?v.etapas[i]:hoje();const m=document.createElement("div");m.className="modal";m.innerHTML=`<div><p style="font-size:17px;margin:0 0 10px"><b>${esc(ETAPAS[i])}</b><br>Data de conclusão</p><input type="date" id="dd" value="${cur}"><button class="btn" id="s" style="margin:12px 0 8px">Salvar data</button><button class="btn sec" id="n" style="margin:0">Cancelar</button></div>`;document.body.append(m);m.querySelector("#n").onclick=()=>m.remove();m.querySelector("#s").onclick=()=>{const x=m.querySelector("#dd").value;if(!x)return;v.etapas[i]=x;salvar();m.remove();toast("Data salva");render()}}
+else if(a==="etdata"){const v=db.find(x=>x.id===S.id),i=+d.i,cur=typeof v.etapas[i]==="string"?v.etapas[i]:hoje();const m=document.createElement("div");m.className="modal";m.innerHTML=`<div><p style="font-size:17px;margin:0 0 10px"><b>${esc(ETAPAS[i])}</b><br>Data de conclusão</p><input type="date" id="dd" value="${cur}"><button class="btn" id="s" style="margin:12px 0 8px">Salvar data</button><button class="btn sec" id="n" style="margin:0">Cancelar</button></div>`;document.body.append(m);m.querySelector("#n").onclick=()=>m.remove();m.querySelector("#s").onclick=()=>{const x=m.querySelector("#dd").value;if(!x)return;setEt(v,i,x);salvar();m.remove();toast("Data salva");render()}}
 else if(a==="pdf")relPdf();
 else if(a==="xls")relXls();
 else if(a==="zap")relZap();
 else if(a==="fdt"){S.fdt=d.d;S.fx=d.x;S.fst="";S.fp="";S.fcc="";S.fet="";S.busca="";S.tela=d.x==="ok"?"lista":"etapas";S.via=d.x==="ok"?"dash":"";if(d.x!=="ok")S.mx=db.filter(v=>(d.d==="sem"?!v.data:v.data===d.d)&&(d.x?stx(v)===d.x:prog(v)<100)).map(v=>v.id);render();scrollTo(0,0)}
-else if(a==="mx"){const v=db.find(x=>x.id===d.id),k=+d.i;if(!aplica(v,k))return;v.etapas[k]=v.etapas[k]?false:hoje();salvar();const w=$("#mxw"),sl=w?w.scrollLeft:0,st=w?w.scrollTop:0;render();const w2=$("#mxw");if(w2){w2.scrollLeft=sl;w2.scrollTop=st}}
+else if(a==="mx"){const v=db.find(x=>x.id===d.id),k=+d.i;if(!aplica(v,k))return;setEt(v,k,v.etapas[k]?false:hoje());salvar();const w=$("#mxw"),sl=w?w.scrollLeft:0,st=w?w.scrollTop:0;render();const w2=$("#mxw");if(w2){w2.scrollLeft=sl;w2.scrollTop=st}}
 else if(a==="limpar"){S.fdt="";S.fx="";S.fet="";S.fes="p";S.fst="";S.fp="";S.fcc="";S.busca="";S.via="";render()}
 else if(a==="fes"){S.fes=d.v;render()}
+else if(a==="iniauto"){db.find(v=>v.id===S.id).inicio="";salvar();toast("Início automático");render()}
 else if(a==="inisalvar"){const x=$("#ini").value;if(!x){toast("Escolha a data");return}db.find(v=>v.id===S.id).inicio=x;salvar();toast("Início salvo");render()}
 else if(a==="pzsalvar"){prazos=ETAPAS.map((_,i)=>Math.max(0,parseInt($("#pz"+i).value)||0));try{localStorage.setItem("appPai.prazos.v1",JSON.stringify(prazos))}catch(x){}LW("appPai.prazos.u",Date.now());cfgDirty.prazos=1;persistSync();sbSchedule();toast("Prazos salvos");render()}
 else if(a==="metasalvar"){meta.total=Math.max(0,parseInt($("#meta").value)||0);try{localStorage.setItem("appPai.meta.v1",JSON.stringify(meta))}catch(x){}meta._u=Date.now();LW("appPai.meta.v1",meta);cfgDirty.meta=1;persistSync();sbSchedule();toast("Meta salva");render()}
