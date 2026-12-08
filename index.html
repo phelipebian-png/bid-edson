@@ -12,11 +12,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BID Lwart">
 <style>
-:root{--az:#0b3a6e;--az2:#0e4c8f;--azc:#e8f1fb;--vd:#2e9e4f;--vdc:#e6f5ea;--vm:#d93636;--vmc:#fdeaea;--am:#e8a317;--tx:#1b2a3a;--cz:#6b7a8a;--bd:#dbe3ec;--bg:#f2f5f9}
+:root{--az:#0b3a6e;--az2:#0e4c8f;--azc:#e8f1fb;--vd:#2e9e4f;--vdc:#e6f5ea;--vm:#d93636;--vmc:#fdeaea;--am:#e8a317;--tx:#1b2a3a;--cz:#6b7a8a;--bd:#dbe3ec;--bg:#f2f5f9;--vdt:#1d7a39;--cz2:#44566a;--r:14px;--sp:14px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:16px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 header{background:linear-gradient(135deg,var(--az),var(--az2));color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;position:sticky;top:0;z-index:5}
-header{position:sticky}header .lg{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));height:36px;background:#fff;border-radius:8px;padding:3px 6px}header h1{padding-right:96px}header .sy{position:absolute;right:12px;top:calc(54px + env(safe-area-inset-top));font-size:11px;opacity:.9}
+header .hr{display:flex;align-items:center;gap:10px;position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top))}header .lg{height:36px;background:#fff;border-radius:8px;padding:3px 6px}header .gear{background:#ffffff26;border:0;border-radius:10px;color:#fff;font-size:20px;width:40px;height:40px;padding:0}header h1{padding-right:150px}header .sy{display:block;font-size:12px;opacity:.85;margin-top:4px}
 header h1{margin:0;font-size:18px;line-height:1.2}
 header p{margin:2px 0 0;font-size:13px;opacity:.85}
 header .back{background:none;border:0;color:#fff;font-size:15px;padding:0 0 6px;font-weight:600}
@@ -34,7 +34,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--az);margin:14px 0
 .chip{padding:11px 16px;border-radius:999px;border:1.5px solid var(--bd);background:#fff;font:inherit;font-weight:600;color:var(--tx)}
 .chip.on{background:var(--az);border-color:var(--az);color:#fff}
 .v{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px;display:block;width:100%;text-align:left;font:inherit;color:inherit}
-.v .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.v.st-ok{border-left:6px solid var(--vd)}.v.st-at{border-left:6px solid var(--vm)}.v.st-em{border-left:6px solid var(--az2)}.v .etp{font-size:14px;font-weight:600;margin:6px 0 2px;color:var(--tx)}.v .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .v .f{font-size:18px;font-weight:800;color:var(--az)}
 .v .s{font-size:13px;color:var(--cz);margin:3px 0 10px}
 .tag{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
@@ -48,7 +48,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--az);margin:14px 0
 .btn.sec{background:#fff;color:var(--az);border:1.5px solid var(--az)}
 .btn.red{background:#fff;color:var(--vm);border:1.5px solid var(--vm)}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
-nav button{flex:1;border:0;background:none;padding:10px 0 9px;font:inherit;font-size:12px;font-weight:600;color:var(--cz)}
+nav button{flex:1;min-width:0;border:0;background:none;padding:10px 0 9px;font:inherit;font-size:11px;font-weight:600;color:var(--cz)}
 nav button.on{color:var(--az)}
 nav button span{display:block;font-size:22px;line-height:1.1}
 nav .add span{background:var(--vd);color:#fff;width:46px;height:46px;border-radius:50%;margin:-22px auto 2px;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 3px 8px #0003}
@@ -70,7 +70,7 @@ textarea{min-height:110px;font-size:13px}
 .lnk{background:none;border:0;color:var(--az);font:inherit;font-size:13px;font-weight:600;padding:6px 6px 0}
 .cx{width:40px;height:40px;border-radius:8px;border:2.5px solid #9fb0c2;background:#fff;color:#fff;font-size:22px;font-weight:900;padding:0}.cx.on{background:var(--vd);border-color:var(--vd)}.cx.ip{background:var(--az2);border-color:var(--az2)}.step.ip{background:var(--azc);border-color:#9ec1ea}.step.ip .ck{background:var(--az2);border-color:var(--az2);font-size:13px}
 .late{color:var(--vm);font-weight:700}
-h2{font-size:16px;margin:18px 0 8px;color:var(--az)}
+.vg{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}.vg th{background:var(--azc);color:var(--az);text-align:left;padding:10px 14px;font-size:13px}.vg th+th,.vg td+td{text-align:right;border-left:1px solid var(--bd)}.vg td{padding:0;border-top:1px solid var(--bd)}.vg button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;cursor:pointer;font-size:15px}.vg td:first-child button{font-weight:600}.vg td+td button{justify-content:flex-end;gap:6px;font-weight:800;font-size:17px;color:var(--az)}.vg small{font-weight:600;font-size:11px;color:var(--az2)}.dp{background:#fff;border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}.dpr{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;cursor:pointer;border-top:1px solid var(--bd);border-left:5px solid var(--az2)}.dpr:first-child{border-top:0}.dpr:active{background:var(--azc)}.dpn{flex:1;font-size:15px;font-weight:600}.dpc{background:var(--azc);color:var(--az);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;white-space:nowrap}.dpc b{font-size:15px}.dpa{color:var(--cz);font-size:22px;line-height:1}.pr-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.pr-sum>div{background:var(--azc);border-radius:var(--r);padding:12px 14px;color:var(--az)}.pr-sum b{display:block;font-size:28px;line-height:1}.pr-sum span{font-size:12px;font-weight:600}.pr-l{display:flex;flex-direction:column;gap:8px}.pr{all:unset;box-sizing:border-box;display:block;width:100%;background:#fff;border:1px solid var(--bd);border-left:5px solid var(--vm);border-radius:var(--r);padding:12px 14px;cursor:pointer}.pr.z{border-left-color:var(--vd)}.pr:active{background:var(--azc)}.pr-t{display:flex;align-items:center;gap:8px;margin-bottom:8px}.pr-n{flex:1;font-size:15px;font-weight:700;color:var(--tx)}.pr-d{background:var(--azc);color:var(--az);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap}.pr-c{min-width:34px;text-align:center;background:var(--vmc);color:var(--vm);border-radius:10px;padding:4px 8px;font-size:18px;font-weight:800}.pr.z .pr-c{background:var(--vdc);color:var(--vdt)}.pr small{display:block;margin-top:5px;font-size:12px;color:var(--cz)}h2{font-size:16px;margin:18px 0 8px;color:var(--az)}.hint{font-size:13px;color:var(--cz);margin:0 0 8px}.rowb{display:flex;justify-content:space-between;font-size:14px}.stk{margin:9px 0}.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}.nolink{padding:0}.stg{margin-bottom:10px}.stg .step{margin:0}details.sec{background:#fff;border:1px solid var(--bd);border-radius:var(--r);margin:12px 0;padding:0}details.sec>summary{padding:14px;font-weight:700;color:var(--az);cursor:pointer;list-style:none;display:flex;justify-content:space-between}details.sec>summary::after{content:'▾'}details.sec[open]>summary::after{content:'▴'}details.sec .info{border:0;margin:0}.cur{box-shadow:0 0 0 2px var(--az2)}@media(min-width:760px){main,header>*:not(.hr),nav{max-width:760px}main{margin:0 auto}header{padding-left:max(16px,calc(50% - 380px));padding-right:max(16px,calc(50% - 380px))}header .hr{right:max(12px,calc(50% - 380px))}nav{left:50%;transform:translateX(-50%);width:760px;border-radius:14px 14px 0 0;border:1px solid var(--bd)}.cards{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -83,7 +83,7 @@ const TIPOS=["TOCO","3/4","3/4 truck","Utilitário","Truck","BI TRUCK"];
 const CCS=["Araguari","São José do Rio Preto","Recife","Canoas","Linhares","Osasco","Florianópolis","Rio de Janeiro","Belo Horizonte","Campo Grande","Curitiba","Feira de Santana","Aruja","Juazeiro","Belém","Cascavel","Goiânia","Lençóis Paulista","Maringá","Porto Velho"];
 const SEED=[];
 const KEY="appPai.caminhoes.v1";
-let db=[],S={tela:"dash",rdt:"",rcc:"",id:null,busca:"",fp:"",fcc:"",fet:"",fes:"p",fst:"",fdt:"",fx:"",via:"",ed:null};
+let db=[],S={pdt:"",tela:"dash",rdt:"",rcc:"",id:null,busca:"",fp:"",fcc:"",fet:"",fes:"p",fst:"",fdt:"",fx:"",via:"",ed:null};
 try{db=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){db=[]}
 let memOnly=false;
 const mig=v=>{if(v.obs&&!v.notas){v.notas=[{id:"obs0",q:"",quem:"planilha",t:String(v.obs)}];v.obs=""}if(!v.notas)v.notas=[];if(v.etapas&&v.etapas.length===11)v.etapas.splice(9,0,false);if(v.etapas)v.etapas.forEach((x,k)=>{if(x===true){v.etapas[k]=new Date().toISOString().slice(0,10);(v.aprox=v.aprox||{})[k]=1}});return v};
@@ -133,13 +133,14 @@ const status=v=>prog(v)===100?"ok":atras(v)?"at":"em";
 const stTxt={ok:"Concluído",at:"Atrasado",em:"Em preparação"};
 const fdata=d=>d?d.split("-").reverse().join("/"):"—";
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
-function hdr(t,sub,back){return `<header><img class="lg" src="logo.png" alt="Lwart"><span class="sy">${chipTxt()}</span>${back?`<button class="back" data-a="voltar">‹ Voltar</button>`:""}<h1>${esc(t)}</h1><p>${esc(sub)}</p></header>`}
-function nav(){const it=[["dash","🏠","Painel"],["lista","🚚","Caminhões"],["novo","+","Novo"],["rel","📄","Relatório"],["backup","💾","Backup"]];
+function hdr(t,sub,back){return `<header><div class="hr"><button class="gear" data-a="ir" data-k="backup" aria-label="Backup e configurações">⚙️</button><img class="lg" src="logo.png" alt="Lwart"></div>${back?`<button class="back" data-a="voltar">‹ Voltar</button>`:""}<h1>${esc(t)}</h1><p>${esc(sub)}</p><span class="sy">${chipTxt()}</span></header>`}
+function nav(){const it=[["dash","🏠","Painel"],["lista","🚚","Caminhões"],["novo","+","Novo"],["proc","📋","Processos"],["metas","🎯","Metas"],["rel","📄","Relatório"]];
 return `<nav>${it.map(([k,i,l])=>`<button class="${k==="novo"?"add":""} ${S.tela===k?"on":""}" data-a="ir" data-k="${k}"><span>${i}</span>${l}</button>`).join("")}</nav>`}
 const prox=v=>{const dp=ETAPAS.map((_,k)=>k).filter(k=>inProc(v,k));if(dp.length)return dp.length===1?"Em "+ETAPAS[dp[0]]:"Em "+dp.length+" processos";const f=falta(v);return !f.length?"Concluído":f.length===1?"Falta: "+ETAPAS[f[0]]:"Faltam "+f.length+" etapas"};
-function card(v){const p=prog(v),st=status(v);return `<button class="v" data-a="abrir" data-id="${v.id}">
-<div class="top"><span class="f">Frota ${esc(v.frota||"—")}</span><span><span class="tag p${(v.prio||"P2").slice(1)}">${esc(v.prio||"P2")}</span> <span class="tag t-${st}">${prox(v)}</span></span></div>
-<div class="s">${esc(v.placa||"sem placa")} · ${esc(v.modelo||"—")} · ${esc(v.cc||"—")}${(v.notas||[]).length?` · <b title="Observações">📝 ${v.notas.length}</b>`:""}</div>
+function card(v){const p=prog(v),st=status(v);return `<button class="v st-${st}" data-a="abrir" data-id="${v.id}">
+<div class="top"><span class="f">Frota ${esc(v.frota||"—")}</span><span><span class="tag p${(v.prio||"P2").slice(1)}">${esc(v.prio||"P2")}</span> <span class="tag t-${st}">${stTxt[st]}</span></span></div>
+<div class="etp">${prox(v)}</div>
+<div class="s">${esc(v.placa||"sem placa")} · ${esc(v.modelo||"—")} · ${esc(v.cc||"—")}${v.data?` · <span class="${atras(v)?"late":""}">Lib. ${fdata(v.data)}</span>`:""}${(v.notas||[]).length?` · <b title="Observações">📝 ${v.notas.length}</b>`:""}</div>
 <div class="pc"><div class="bar ${st==="at"?"at":""}"><i style="width:${p}%"></i></div><b>${p}%</b></div></button>`}
 const norm=s=>String(s??"").trim().toLowerCase();
 const STF=[["prep","Em preparação"],["ns","Não iniciados"],["em","Em andamento"],["at","Atrasados"],["ok","Concluídos"]];
@@ -151,7 +152,7 @@ function filtrar(){const b=norm(S.busca);return db.slice().sort((a,c)=>(prog(a)=
 const nFiltros=()=>[S.busca,S.fp,S.fcc,S.fet,S.fst,S.fdt,S.fx].filter(x=>x!==""&&x!=null).length;
 function lista(){const l=filtrar(),nf=nFiltros(),ccs=[...new Set([...CCS,...db.map(v=>v.cc).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,"pt")),prs=[...new Set(["P0","P1","P2",...db.map(v=>v.prio).filter(Boolean)])].sort();
 const dsc=[S.fdt?(S.fdt==="sem"?"sem data de liberação":"liberação "+fdata(S.fdt)):"",S.fx?({ns:"não iniciados",em:"em andamento",at:"atrasados",ok:"concluídos"})[S.fx]:""].filter(Boolean).join(" · ");
-return hdr("Caminhões",`${l.length} de ${db.length}`,!!S.via)+`<main>${nf?`<button class="fchip" data-a="limpar"><span>${nf} filtro${nf>1?"s":""} ativo${nf>1?"s":""}${dsc?" · "+esc(dsc):""} · ${l.length} resultado${l.length===1?"":"s"}</span><span>✕ limpar filtros</span></button>`:""}<input id="busca" placeholder="Buscar frota, chassi, placa ou CC" value="${esc(S.busca)}">
+return hdr(S.fet!==""?ETAPAS[+S.fet]:"Caminhões",S.fet!==""?`${l.length} ${S.fes==="a"?"dentro agora":S.fes==="f"?"com etapa feita":"pendentes"}`:`${l.length} de ${db.length}`,!!S.via)+`<main>${nf?`<button class="fchip" data-a="limpar"><span>${nf} filtro${nf>1?"s":""} ativo${nf>1?"s":""}${dsc?" · "+esc(dsc):""} · ${l.length} resultado${l.length===1?"":"s"}</span><span>✕ limpar filtros</span></button>`:""}<input id="busca" placeholder="Buscar frota, chassi, placa ou CC" value="${esc(S.busca)}">
 <div class="row"><select data-a="f" data-f="fp"><option value="">Prioridade (todas)</option>${prs.map(x=>`<option ${S.fp===x?"selected":""}>${esc(x)}</option>`).join("")}</select>
 <select data-a="f" data-f="fst"><option value="">Situação (todas)</option>${STF.map(([k,t])=>`<option value="${k}" ${S.fst===k?"selected":""}>${t}</option>`).join("")}</select></div>
 <div class="row"><select data-a="f" data-f="fcc"><option value="">CC Entrega (todos)</option>${ccs.map(x=>`<option ${S.fcc===x?"selected":""}>${esc(x)}</option>`).join("")}</select>
@@ -188,24 +189,24 @@ function stepES(v,i){const e=esv(v,i),done=!!v.etapas[i],pr=inProc(v,i),dm=durMe
 const prev=pr?(dm.n?" · previsão de saída "+fdh(new Date(+new Date(e.e)+dm.ms).toISOString())+" (média "+fdur(dm.ms)+", "+dm.n+" veículos)":" · ainda sem média de tempo"):"";
 const info=done?(e&&e.e?"Entrada "+fdh(e.e)+" · Saída "+fdh(e.s):(v.etapas[i]===true?"Concluída":"Concluída em "+fdata(v.etapas[i])+(v.aprox&&v.aprox[i]?" (aprox.)":""))):pr?"Dentro desde "+fdh(e.e)+prev:pzTxt(v,i);
 const bt=done?`<button class="chip" data-a="esundo" data-i="${i}">Desfazer saída</button>`:pr?`<button class="chip on" style="background:var(--vd);border-color:var(--vd)" data-a="esout" data-i="${i}">Marcar saída</button><button class="chip" data-a="esundo" data-i="${i}">Desfazer entrada</button>`:`<button class="chip on" data-a="esin" data-i="${i}">Marcar entrada</button>`;
-return `<div style="margin-bottom:10px"><div class="step ${done?"ok":pr?"ip":""}" style="margin:0"><span class="ck">${done?"✓":pr?"▶":""}</span><span><b>${esc(ETAPAS[i])}</b><small>${info}</small></span></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">${bt}${e&&e.e?`<button class="lnk" style="padding:0" data-a="esfix" data-i="${i}">Corrigir data e hora</button>`:done?`<button class="lnk" style="padding:0" data-a="etdata" data-i="${i}">Alterar data de conclusão</button>`:""}</div></div>`}
+return `<div class="stg"><div class="step ${done?"ok":pr?"ip cur":""}"><span class="ck">${done?"✓":pr?"▶":""}</span><span><b>${esc(ETAPAS[i])}</b><small>${info}</small></span></div><div class="acts">${bt}${e&&e.e?`<button class="lnk nolink" data-a="esfix" data-i="${i}">Corrigir data e hora</button>`:done?`<button class="lnk nolink" data-a="etdata" data-i="${i}">Alterar data de conclusão</button>`:""}</div></div>`}
 const notasOrd=v=>(v.notas||[]).slice().sort((a,b)=>String(b.q||"").localeCompare(String(a.q||"")));
 function notasUI(v){const l=notasOrd(v);return `<div class="info" style="display:block"><textarea id="nota" placeholder="Anote aqui qualquer situação adversa, imprevisto etc." style="min-height:70px;font-size:16px"></textarea><button class="btn" style="margin-top:8px;padding:12px" data-a="notaadd">Adicionar observação</button>${l.length?l.map(n=>`<div style="border-top:1px solid #e3e8ee;margin-top:10px;padding-top:8px"><small style="color:var(--cz)">${n.q?fdh(n.q):"Da planilha"}${n.quem&&n.quem!=="planilha"?" · "+esc(n.quem):""}</small><div style="white-space:pre-wrap;font-size:15px;margin:3px 0">${esc(n.t)}</div><button class="lnk" data-a="notadel" data-id="${esc(n.id)}">Apagar</button></div>`).join(""):`<p style="font-size:13px;color:var(--cz);margin:10px 0 0">Nenhuma observação ainda.</p>`}</div>`}
 function detalhe(){const v=db.find(x=>x.id===S.id);if(!v){S.tela="lista";return lista()}
 const p=prog(v),st=status(v);
 return hdr(`Frota ${v.frota||"—"}`,`${v.placa||"sem placa"} · ${stTxt[st]}`,true)+`<main>
 <div class="pc"><div class="bar ${st==="at"?"at":""}"><i style="width:${p}%"></i></div><b>${p}%</b></div>
-<div class="info">${[["Chassi",v.chassi],["Placa",v.placa],["Marca",v.marca],["Tipo",v.tipo],["Modelo",v.modelo],["Medição",v.medicao],["CC Entrega",v.cc],["Prioridade",v.prio],["Início",inicioTxt(v)],["Liberação",fdata(v.data)],["CC Planejado",v.ccPlan],["Implementadora",v.impl],["Entrega à implementadora",fdata(v.entImpl)],["Entrega efetiva",fdata(v.efetiva)],["Documentação (status)",v.docStatus]].map(([a,b])=>`<div><small>${a}</small><b>${esc(b||"—")}</b></div>`).join("")}</div>
-<div class="info" style="display:block"><b>Data de início</b><p style="font-size:13px;color:var(--cz);margin:4px 0 8px">${v.inicio?"Definida à mão.":(inicioInfo(v)?"Automática: é a data da primeira etapa concluída ("+esc(ETAPAS[inicioInfo(v).k])+(inicioInfo(v).aprox?", data aproximada da importação":"")+").":"Automática: será a data da primeira etapa que você marcar.")}</p><input type="date" id="ini" value="${esc(v.inicio||"")}"><button class="btn sec" style="margin-top:8px;padding:12px" data-a="inisalvar">Definir início manual</button>${v.inicio?`<button class="lnk" data-a="iniauto">Voltar ao automático</button>`:""}</div>
-<h2>Observações${(v.notas||[]).length?" ("+v.notas.length+")":""}</h2>
-${notasUI(v)}
-<h2>Etapas do processo</h2>
+<h2>Etapas do processo (${aplic(v).filter(i=>v.etapas[i]).length} de ${aplic(v).length})</h2>
 ${ETAPAS.map((e,i)=>!aplica(v,i)?`<div class="step" style="opacity:.45;margin-bottom:8px"><span class="ck"></span><span><b>${esc(e)}</b><small>Não se aplica (só medição por sensor)</small></span></div>`:esOn(i)?stepES(v,i):`<div style="margin-bottom:8px"><button class="step ${v.etapas[i]?"ok":""}" style="margin:0" data-a="etapa" data-i="${i}"><span class="ck">${v.etapas[i]?"✓":""}</span><span><b>${esc(e)}</b><small>${v.etapas[i]?(v.etapas[i]===true?"Concluída":"Concluída em "+fdata(v.etapas[i])+(v.aprox&&v.aprox[i]?" (aprox.)":"")):pzTxt(v,i)}</small></span></button>${v.etapas[i]?`<button class="lnk" data-a="etdata" data-i="${i}">Alterar data de conclusão</button>`:""}</div>`).join("")}
+<details class="sec"><summary>Dados do caminhão</summary><div class="info">${[["Chassi",v.chassi],["Placa",v.placa],["Marca",v.marca],["Tipo",v.tipo],["Modelo",v.modelo],["Medição",v.medicao],["CC Entrega",v.cc],["Prioridade",v.prio],["Início",inicioTxt(v)],["Liberação",fdata(v.data)],["CC Planejado",v.ccPlan],["Implementadora",v.impl],["Entrega à implementadora",fdata(v.entImpl)],["Entrega efetiva",fdata(v.efetiva)],["Documentação (status)",v.docStatus]].map(([a,b])=>`<div><small>${a}</small><b>${esc(b||"—")}</b></div>`).join("")}</div>
+</details><details class="sec"><summary>Observações${(v.notas||[]).length?" ("+v.notas.length+")":""}</summary>${notasUI(v)}
+</details><details class="sec"><summary>Data de início</summary><div class="info" style="display:block"><b>Data de início</b><p style="font-size:13px;color:var(--cz);margin:4px 0 8px">${v.inicio?"Definida à mão.":(inicioInfo(v)?"Automática: é a data da primeira etapa concluída ("+esc(ETAPAS[inicioInfo(v).k])+(inicioInfo(v).aprox?", data aproximada da importação":"")+").":"Automática: será a data da primeira etapa que você marcar.")}</p><input type="date" id="ini" value="${esc(v.inicio||"")}"><button class="btn sec" style="margin-top:8px;padding:12px" data-a="inisalvar">Definir início manual</button>${v.inicio?`<button class="lnk" data-a="iniauto">Voltar ao automático</button>`:""}</div>
+</details>
 <button class="btn sec" data-a="editar">Editar dados</button>
 <button class="btn red" data-a="excluir">Excluir caminhão</button></main>`+nav()}
-function bar(l,val,max,sub,cls){const p=max?Math.round(val/max*100):0;return `<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(l)}</span><b>${sub??val}</b></div><div class="bar ${cls||""}"><i style="width:${p}%"></i></div></div>`}
+function bar(l,val,max,sub,cls){const p=max?Math.round(val/max*100):0;return `<div class="stk"><div class="rowb"><span>${esc(l)}</span><b>${sub??val}</b></div><div class="bar ${cls||""}"><i style="width:${p}%"></i></div></div>`}
 function grp(f){const m={};db.forEach(v=>{const k=f(v)||"—";(m[k]=m[k]||{n:0,ok:0});m[k].n++;if(prog(v)===100)m[k].ok++});return Object.entries(m).sort((a,b)=>b[1].n-a[1].n)}
-function stk(rows){const mx=Math.max(1,...rows.map(r=>r[1].n));return rows.map(([k,g])=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(k)}</span><span><b>${g.ok}</b> / ${g.n}</span></div><div class="bar" style="width:${g.n/mx*100}%;min-width:14px;background:#cfd9e5"><i style="width:${g.n?g.ok/g.n*100:0}%"></i></div></div>`).join("")}
+function stk(rows){const mx=Math.max(1,...rows.map(r=>r[1].n));return rows.map(([k,g])=>`<div class="stk"><div class="rowb"><span>${esc(k)}</span><span><b>${g.ok}</b> / ${g.n}</span></div><div class="bar" style="width:${g.n/mx*100}%;min-width:14px;background:#cfd9e5"><i style="width:${g.n?g.ok/g.n*100:0}%"></i></div></div>`).join("")}
 function wk(d){const t=new Date(d+"T12:00:00");t.setDate(t.getDate()-(t.getDay()+6)%7);return t.toISOString().slice(0,10)}
 function porData(){const ps=db.filter(v=>prog(v)<100),ds=[...new Set(ps.map(v=>v.data||"sem"))].sort((a,b)=>a==="sem"?1:b==="sem"?-1:a.localeCompare(b));
 if(!ds.length)return '<div class="empty">Nenhum veículo em preparação.</div>';
@@ -214,12 +215,26 @@ const b=(x,l,cl)=>`<button class="mini ${cl}" data-a="fdt" data-d="${d}" data-x=
 return `<div class="v" style="cursor:default"><button style="all:unset;display:flex;justify-content:space-between;width:100%" data-a="fdt" data-d="${d}" data-x=""><b class="f" style="font-size:17px">${d==="sem"?"Sem data":fdata(d)}</b><span><b>${em}</b> em preparação · ${a.length} no total ›</span></button>
 <div class="g4">${b("ns","Não iniciados","c-cz")}${b("em","Em andamento","c-az")}${b("at","Atrasados","c-vm")}${b("ok","Concluídos","c-vd")}</div></div>`}).join("")}
 function dentroUI(){const l=ETAPAS.map((e,k)=>[e,k,db.filter(v=>inProc(v,k)).length]).filter(x=>x[2]);
-return `<h2>Dentro dos processos agora</h2>`+(l.length?l.map(([e,k,c])=>`<button style="all:unset;display:flex;justify-content:space-between;width:100%;cursor:pointer;margin:8px 0;font-size:14px" data-a="dentro" data-i="${k}"><span>${esc(e)}</span><span style="color:var(--az2)"><b>${c}</b> veículo${c>1?"s":""} ›</span></button>`).join(""):`<div class="empty" style="padding:12px">Nenhum veículo dentro de um processo agora.</div>`)}
-function esUI(){return `<h2>Entrada e saída por etapa</h2><p style="font-size:13px;color:var(--cz);margin:0 0 8px">Nas etapas marcadas, a etapa só conclui quando a entrada e a saída são marcadas, cada uma com data e hora. Desmarque as etapas em que um toque só basta.</p>
+return `<h2>Dentro dos processos agora</h2>`+(l.length?`<div class="dp">${l.map(([e,k,c])=>`<button class="dpr" data-a="dentro" data-i="${k}"><span class="dpn">${esc(e)}</span><span class="dpc"><b>${c}</b> veículo${c>1?"s":""}</span><span class="dpa">›</span></button>`).join("")}</div>`:`<div class="empty" style="padding:12px">Nenhum veículo dentro de um processo agora.</div>`)}
+function esUI(){return `<h2>Entrada e saída por etapa</h2><p class="hint">Nas etapas marcadas, a etapa só conclui quando a entrada e a saída são marcadas, cada uma com data e hora. Desmarque as etapas em que um toque só basta.</p>
 ${ETAPAS.map((e,i)=>`<div style="display:flex;align-items:center;gap:12px;margin:8px 0"><button class="cx ${esOn(i)?"on":""}" style="width:34px;height:34px;font-size:18px;flex:none" data-a="estog" data-i="${i}">${esOn(i)?"✓":""}</button><div style="font-size:14px;flex:1"><b>${esc(e)}</b>${esOn(i)&&durMedia(i).n?`<br><small style="color:var(--cz)">Tempo médio dentro: ${fdur(durMedia(i).ms)} (${durMedia(i).n} veículos)</small>`:""}</div></div>`).join("")}`}
-function prazosUI(){return `<h2>Prazo por etapa (dias desde o início do veículo)</h2><p style="font-size:13px;color:var(--cz);margin:0 0 8px">O prazo padrão é uma estimativa inicial, ajuste como quiser. O início de cada veículo é a data da primeira etapa concluída. Quando houver 3 ou mais veículos com data de conclusão registrada no app, o prazo passa a ser a média real. Datas aproximadas de importação não entram na média.</p>
+function prazosUI(){return `<h2>Prazo por etapa (dias desde o início do veículo)</h2><p class="hint">O prazo padrão é uma estimativa inicial, ajuste como quiser. O início de cada veículo é a data da primeira etapa concluída. Quando houver 3 ou mais veículos com data de conclusão registrada no app, o prazo passa a ser a média real. Datas aproximadas de importação não entram na média.</p>
 ${ETAPAS.map((e,i)=>{const p=prazo(i);return `<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><div style="flex:1;font-size:14px"><b>${esc(e)}</b><br><small style="color:var(--cz)">${p.calc?"Em uso: média real "+p.d+" dias ("+p.n+" veículos)":"Em uso: padrão"+(p.n?" ("+p.n+" com data, faltam "+(3-p.n)+")":" (sem dados reais ainda)")}</small></div><input id="pz${i}" type="number" inputmode="numeric" style="width:84px" value="${prazos[i]}"></div>`}).join("")}
 <button class="btn sec" data-a="pzsalvar">Salvar prazos padrão</button>`}
+function procTela(){const ps=db.filter(v=>prog(v)<100),ds=[...new Set(ps.map(v=>v.data||"sem"))].sort((a,b)=>a==="sem"?1:b==="sem"?-1:a.localeCompare(b));
+if(S.pdt&&!ds.includes(S.pdt))S.pdt="";
+const base=db.filter(v=>!S.pdt||(S.pdt==="sem"?!v.data:v.data===S.pdt));
+return hdr("Processos","O que falta em cada processo")+`<main><label style="margin-top:0">Data de liberação</label><select data-a="f" data-f="pdt"><option value="">Todas as datas (visão geral do projeto)</option>${ds.map(d=>`<option value="${d}" ${S.pdt===d?"selected":""}>${d==="sem"?"Sem data":fdata(d)} · ${db.filter(v=>prog(v)<100&&(v.data||"sem")===d).length} em preparação</option>`).join("")}</select>
+<div class="pr-sum"><div><b>${base.filter(v=>prog(v)<100).length}</b><span>frotas em preparação</span></div><div><b>${base.filter(v=>anyProc(v)).length}</b><span>dentro de algum processo</span></div></div><div class="pr-l">${ETAPAS.map((e,i)=>{const ap=base.filter(v=>aplica(v,i)),a=ap.filter(v=>!v.etapas[i]),d=base.filter(v=>inProc(v,i)).length,pc=ap.length?Math.round((ap.length-a.length)/ap.length*100):0;return `<button class="pr ${a.length?"":"z"}" data-a="pproc" data-i="${i}"><div class="pr-t"><span class="pr-n">${esc(e)}</span>${d?`<span class="pr-d">${d} dentro</span>`:""}<span class="pr-c">${a.length}</span><span class="dpa">›</span></div><div class="bar"><i style="width:${pc}%"></i></div><small>${ap.length-a.length} de ${ap.length} concluídas</small></button>`}).join("")}</div><p class="hint" style="margin-top:6px">O número à direita é o total de frotas que ainda faltam em cada processo${S.pdt?" (data "+(S.pdt==="sem"?"sem data":fdata(S.pdt))+")":" (todo o projeto)"}. Verde = nada pendente. Toque num processo para ver a lista.</p></main>`+nav()}
+function metasTela(){const sem={};db.forEach(v=>{if(!v.data)return;const k=wk(v.data);(sem[k]=sem[k]||{n:0,ok:0});sem[k].n++;if(prog(v)===100)sem[k].ok++});
+const sk=Object.keys(sem).sort(),smx=Math.max(1,...sk.map(k=>sem[k].n));
+const pend=ETAPAS.map((e,i)=>{const a=db.filter(v=>aplica(v,i));return[e,a.filter(v=>v.etapas[i]).length,a.length]});
+return hdr("Metas","Acompanhamento de liberações")+`<main><h2>Meta por semana (liberados / previstos)</h2>${sk.length?sk.map(k=>`<div class="stk"><div class="rowb"><span>Semana de ${fdata(k)}</span><span><b>${sem[k].ok}</b> / ${sem[k].n}</span></div><div class="bar" style="width:${sem[k].n/smx*100}%;min-width:14px;background:#cfd9e5"><i style="width:${sem[k].ok/sem[k].n*100}%"></i></div></div>`).join(""):'<div class="empty">Sem datas de liberação.</div>'}
+<h2>Veículos pendentes por etapa</h2>${pend.map(([e,f,t],i)=>`<button style="all:unset;display:block;width:100%;cursor:pointer;margin:9px 0" data-a="pend" data-i="${i}"><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:14px"><span>${esc(e)}</span><span><b>${f} / ${t}</b> <small style="color:${t-f?"var(--vm)":"#1d7a39"}">${t-f?"faltam "+(t-f):"completo"}</small>${(c=>c?` <small style="color:var(--az2)">· ${c} dentro</small>`:"")(db.filter(v=>inProc(v,i)).length)}</span></div><div class="bar" style="margin-top:4px"><i style="width:${t?Math.round(f/t*100):0}%"></i></div></button>`).join("")}
+<h2>Por prioridade (liberados / total)</h2>${stk(grp(v=>v.prio))}
+<h2>Por tipo de medição</h2>${stk(grp(v=>v.medicao))}
+<h2>Por CC Entrega</h2>${stk(grp(v=>v.cc))}
+</main>`+nav()}
 function dash(){const n=db.length,lib=db.filter(v=>prog(v)===100).length,tot=meta.total||n;
 const pg=n?Math.round(db.reduce((a,v)=>a+prog(v),0)/n):0,pm=tot?Math.min(100,Math.round(lib/tot*100)):0;
 const ate=db.filter(v=>v.data&&v.data<=hoje()).length,mp=tot?Math.min(100,Math.round(ate/tot*100)):0,libAte=db.filter(v=>v.data&&v.data<=hoje()&&prog(v)===100).length;
@@ -238,14 +253,7 @@ return hdr("BID Lwart","Controle de Preparação de Veículos")+`<main>
 ${sd?`<p style="font-size:13px;color:var(--cz);margin:-4px 0 8px">${sd} veículos sem data de liberação.</p>`:""}
 <h2>Prioridade de atenção</h2>${urg.length?urg.map(card).join(""):`<div class="empty">Nenhum caminhão pendente.<br>Toque em <b>+ Novo</b> para cadastrar.</div>`}
 <h2>Em preparação por data de liberação</h2><p style="font-size:13px;color:var(--cz);margin:0 0 6px">${n-lib} veículos em preparação. Toque para ver a lista.</p>${porData()}
-<h2>Meta por semana (liberados / previstos)</h2>${sk.length?sk.map(k=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>Semana de ${fdata(k)}</span><span><b>${sem[k].ok}</b> / ${sem[k].n}</span></div><div class="bar" style="width:${sem[k].n/smx*100}%;min-width:14px;background:#cfd9e5"><i style="width:${sem[k].ok/sem[k].n*100}%"></i></div></div>`).join(""):'<div class="empty">Sem datas de liberação.</div>'}
-${dentroUI()}<h2>Veículos pendentes por etapa</h2>${pend.map(([e,f,t],i)=>`<button style="all:unset;display:block;width:100%;cursor:pointer;margin:9px 0" data-a="pend" data-i="${i}"><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:14px"><span>${esc(e)}</span><span><b>${f} / ${t}</b> <small style="color:${t-f?"var(--vm)":"#1d7a39"}">${t-f?"faltam "+(t-f):"completo"}</small>${(c=>c?` <small style="color:var(--az2)">· ${c} dentro</small>`:"")(db.filter(v=>inProc(v,i)).length)}</span></div><div class="bar" style="margin-top:4px"><i style="width:${t?Math.round(f/t*100):0}%"></i></div></button>`).join("")}
-<h2>Por prioridade (liberados / total)</h2>${stk(grp(v=>v.prio))}
-<h2>Por tipo de medição</h2>${stk(grp(v=>v.medicao))}
-<h2>Por CC Entrega</h2>${stk(grp(v=>v.cc))}
-<h2>Atrasados</h2>${at.length?at.slice(0,15).map(card).join(""):'<div class="empty">Nenhum atrasado.</div>'}
-${esUI()}${prazosUI()}<h2>Meta de veículos a liberar</h2><p style="font-size:14px;color:var(--cz);margin:0 0 8px">Deixe vazio para usar todos os cadastrados (${n}).</p>
-<input id="meta" type="number" inputmode="numeric" placeholder="${n}" value="${meta.total||""}"><button class="btn sec" data-a="metasalvar">Salvar meta</button></main>`+nav()}
+${dentroUI()}</main>`+nav()}
 const CURTO=["Doc.","ANP","CETEM","Tacógrafo","Implem.","Oficina","Adesivo","Borracharia","Sensor","S. Tanque","Lavador","Rastreador"];
 function matriz(){const g=(S.mx||[]).map(id=>db.find(v=>v.id===id)).filter(Boolean);
 const nm={ns:"Não iniciados",em:"Em andamento",at:"Atrasados"}[S.fx]||"Em preparação";
@@ -316,11 +324,12 @@ const ws=X.utils.aoa_to_sheet([s.cab,...s.rows]);ws["!cols"]=s.cab.map((c,j)=>({
 X.utils.book_append_sheet(wb,ws,nm)});
 const data=X.write(wb,{type:"array",bookType:"xlsx"});
 salvarArq("relatorio-"+hoje()+".xlsx",f=>f?data:new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}))}
-function backup(){return hdr("Backup","Salve e restaure seus dados")+`<main>
+function backup(){return hdr("Configurações","Backup, sincronização, prazos e metas")+`<main>
 <p>${memOnly?"⚠️ Este aparelho não está guardando os dados. Faça backup agora.":"Os dados ficam salvos neste aparelho. Faça um backup de vez em quando."}</p>
 <button class="btn" data-a="exportar">Salvar backup (arquivo)</button>
 <button class="btn sec" data-a="copiar">Copiar backup como texto</button>
-${syncUI()}<h2>Importar planilha Excel</h2><p style="font-size:13px;color:var(--cz);margin:0 0 8px">Aceita planilhas com as colunas do papel (Chassi, Frota, Placa, Prioridade, Marca, Tipo, Modelo, Tipo de medição, CC Entrega, Data de liberação e as etapas). Antes de gravar, o app compara com o que já existe e mostra o que é novo, o que mudou e o que diverge.</p>
+${syncUI()}${esUI()}${prazosUI()}<h2>Meta de veículos a liberar</h2><p style="font-size:14px;color:var(--cz);margin:0 0 8px">Deixe vazio para usar todos os cadastrados (${db.length}).</p>
+<input id="meta" type="number" inputmode="numeric" placeholder="${db.length}" value="${meta.total||""}"><button class="btn sec" data-a="metasalvar">Salvar meta</button><h2>Importar planilha Excel</h2><p class="hint">Aceita planilhas com as colunas do papel (Chassi, Frota, Placa, Prioridade, Marca, Tipo, Modelo, Tipo de medição, CC Entrega, Data de liberação e as etapas). Antes de gravar, o app compara com o que já existe e mostra o que é novo, o que mudou e o que diverge.</p>
 <input type="file" id="xarq" accept=".xlsx,.xls,.csv">${histUI()}<h2>Restaurar</h2>
 <input type="file" id="arq" accept=".json,application/json">
 <label>…ou cole o texto do backup</label><textarea id="txt" placeholder="Cole aqui"></textarea>
@@ -328,7 +337,7 @@ ${syncUI()}<h2>Importar planilha Excel</h2><p style="font-size:13px;color:var(--
 <p style="color:var(--cz);font-size:13px">Restaurar adiciona e atualiza os caminhões do backup. Não apaga os que já estão no app.</p></main>`+nav()}
 function render(){const a=$("#app");
 if(!SS){a.innerHTML=loginTela();return}
-a.innerHTML=({lista,novo:form,detalhe,dash,backup,etapas:matriz,rel:relTela,imp:impTela})[S.tela]();
+a.innerHTML=({lista,novo:form,detalhe,dash,backup,proc:procTela,metas:metasTela,etapas:matriz,rel:relTela,imp:impTela})[S.tela]();
 const b=$("#busca");if(b){b.oninput=e=>{S.busca=e.target.value;const p=e.target.selectionStart;render();const n=$("#busca");n.focus();n.setSelectionRange(p,p)}}
 const xf=$("#xarq");if(xf)xf.onchange=e=>importarXls(e.target.files[0]);const f=$("#arq");if(f)f.onchange=async e=>{const t=await e.target.files[0].text();restaurar(t)}}
 const nz=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -379,10 +388,10 @@ function impTela(){const I=S.imp;if(!I){S.tela="backup";return backup()}
 const cs=l=>l.reduce((a,x)=>a+x.chg.filter(c=>c.sel).length,0),seg=I.atual.reduce((a,x)=>a+x.chg.length,0);
 const tg=(g,i,j,on)=>`<button class="cx ${on?"on":""}" style="width:32px;height:32px;font-size:18px;flex:none" data-a="imptog" data-g="${g}" data-i="${i}" data-j="${j}">${on?"✓":""}</button>`;
 const sec=(k,t,n,body)=>`<button class="fchip" data-a="impsec" data-s="${k}"><span>${t} (${n})</span><span>${I.open[k]?"−":"+"}</span></button>${I.open[k]?body:""}`;
-const vb=(g,l)=>l.map((a,i)=>`<div class="v" style="cursor:default"><div class="top"><span class="f" style="font-size:16px">Frota ${esc(a.fr)}</span>${a.chg.length?`<button class="lnk" style="padding:0" data-a="imptog" data-g="${g}" data-i="${i}" data-j="*">marcar/desmarcar todos</button>`:""}</div>${a.msg?`<div class="s" style="color:var(--vm);margin:4px 0 6px">${esc(a.msg)}</div>`:""}${a.chg.map((c,j)=>`<div style="display:flex;gap:10px;align-items:center;margin:8px 0">${tg(g,i,j,c.sel)}<div style="font-size:13px"><b>${esc(c.label)}</b><br>${esc(c.a)} → ${esc(c.b)}</div></div>`).join("")}</div>`).join("");
+const vb=(g,l)=>l.map((a,i)=>`<div class="v" style="cursor:default"><div class="top"><span class="f" style="font-size:16px">Frota ${esc(a.fr)}</span>${a.chg.length?`<button class="lnk nolink" data-a="imptog" data-g="${g}" data-i="${i}" data-j="*">marcar/desmarcar todos</button>`:""}</div>${a.msg?`<div class="s" style="color:var(--vm);margin:4px 0 6px">${esc(a.msg)}</div>`:""}${a.chg.map((c,j)=>`<div style="display:flex;gap:10px;align-items:center;margin:8px 0">${tg(g,i,j,c.sel)}<div style="font-size:13px"><b>${esc(c.label)}</b><br>${esc(c.a)} → ${esc(c.b)}</div></div>`).join("")}</div>`).join("");
 const nv=I.novos.map((x,i)=>`<div class="v" style="cursor:default;display:flex;gap:10px;align-items:center">${tg("novos",i,"-",x.sel)}<div style="font-size:13px"><b>Frota ${esc(x.p.frota)}</b> · ${esc(x.p.f.placa||"sem placa")} · ${esc(x.p.f.cc||"—")}<br>${esc(x.p.f.modelo||"—")} · ${x.p.e.filter(y=>y).length} etapas concluídas</div></div>`).join("");
 return hdr("Importar planilha",I.nome,true)+`<main><div class="cards" style="margin-bottom:8px"><div class="card c-vd"><b>${I.novos.length}</b><span>Novos</span></div><div class="card c-az"><b>${I.atual.length}</b><span>Atualizados</span></div><div class="card c-cz"><b>${I.iguais}</b><span>Sem mudança</span></div><div class="card c-vm"><b>${I.conf.length}</b><span>Conflitos</span></div></div>
-<p style="font-size:13px;color:var(--cz);margin:0 0 8px">Nada foi gravado ainda. Etapa marcada nunca é desmarcada sozinha, e campos já preenchidos só mudam se você aceitar.${I.ign?" "+I.ign+" linhas sem frota foram ignoradas.":""}</p>
+<p class="hint">Nada foi gravado ainda. Etapa marcada nunca é desmarcada sozinha, e campos já preenchidos só mudam se você aceitar.${I.ign?" "+I.ign+" linhas sem frota foram ignoradas.":""}</p>
 <button class="btn" style="margin-top:0" data-a="impok" data-m="seguro">Aplicar tudo seguro (${I.novos.length} novos, ${seg} alterações)</button>
 <button class="btn sec" data-a="impok" data-m="sel">Aplicar selecionados (${I.novos.filter(x=>x.sel).length+cs(I.atual)+cs(I.conf)})</button>
 ${sec("novos","Novos",I.novos.length,nv)}${sec("atual","Atualizados",I.atual.length,vb("atual",I.atual))}${sec("conf","Conflitos",I.conf.length,vb("conf",I.conf))}
@@ -401,6 +410,7 @@ else if(a==="fst"){S.fst=d.v;S.fdt="";S.fx="";S.via="";S.fet="";S.tela="lista";r
 else if(a==="abrir"){S.id=d.id;S.tela="detalhe";render();scrollTo(0,0)}
 else if(a==="voltar"){if(S.tela==="imp"){S.imp=null;S.tela="backup";render();scrollTo(0,0);return}
 if(S.tela==="etapas"){S.tela="dash";S.fdt="";S.fx="";S.via=""}
+else if(S.tela==="lista"&&S.via==="proc"){S.tela="proc";S.fet="";S.fes="p";S.fdt="";S.via=""}
 else if(S.tela==="lista"&&S.via==="dash"){S.tela="dash";S.fdt="";S.fx="";S.via=""}
 else S.tela="lista";render();scrollTo(0,0)}
 else if(a==="chip"){S.ed[d.f]=S.ed[d.f]===d.v&&d.f!=="prio"?"":d.v;const y=scrollY;render();scrollTo(0,y)}
@@ -423,7 +433,8 @@ else if(a==="esfix"){const v=db.find(x=>x.id===S.id),k=+d.i,e=esv(v,k)||{};const
 m.querySelector("#s").onclick=()=>{const ve=m.querySelector("#fe").value,vs=m.querySelector("#fs").value;if(!ve){toast("Informe a data e hora da entrada");return}const ie=new Date(ve).toISOString(),is=vs?new Date(vs).toISOString():"";if(is&&is<ie){toast("A saída não pode ser antes da entrada");return}
 v.es=v.es||{};const n=v.es[k]=v.es[k]||{};n.e=ie;if(is){n.s=is;setEt(v,k,loc(is).slice(0,10))}else{delete n.s;if(v.etapas[k])setEt(v,k,false)}salvar();m.remove();toast("Salvo");render()}}
 else if(a==="estog"){const i=+d.i;escfg[i]=!escfg[i];LW("appPai.escfg",escfg);LW("appPai.escfg.u",Date.now());cfgDirty.escfg=1;persistSync();sbSchedule();const y=scrollY;render();scrollTo(0,y)}
-else if(a==="dentro"){S.fet=d.i;S.fes="a";S.fst="";S.fdt="";S.fx="";S.fp="";S.fcc="";S.busca="";S.via="";S.tela="lista";render();scrollTo(0,0)}
+else if(a==="pproc"){S.via="proc";S.fet=d.i;S.fes="p";S.fst="";S.fdt=S.pdt||"";S.fx="";S.fp="";S.fcc="";S.busca="";S.tela="lista";render();scrollTo(0,0)}
+else if(a==="dentro"){S.via=S.tela==="proc"?"proc":"";S.fet=d.i;S.fes="a";S.fst="";S.fdt="";S.fx="";S.fp="";S.fcc="";S.busca="";S.tela="lista";render();scrollTo(0,0)}
 else if(a==="impsec"){S.imp.open[d.s]=!S.imp.open[d.s];const y=scrollY;render();scrollTo(0,y)}
 else if(a==="imptog"){const I=S.imp,i=+d.i;if(d.g==="novos")I.novos[i].sel=!I.novos[i].sel;else{const x=I[d.g][i];if(d.j==="*"){const all=!x.chg.every(c=>c.sel);x.chg.forEach(c=>c.sel=all)}else x.chg[+d.j].sel=!x.chg[+d.j].sel}const y=scrollY;render();scrollTo(0,y)}
 else if(a==="impok")impAplicar(d.m);
