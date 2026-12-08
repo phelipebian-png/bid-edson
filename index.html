@@ -83,7 +83,7 @@ const TIPOS=["TOCO","3/4","3/4 truck","Utilitário","Truck","BI TRUCK"];
 const CCS=["Araguari","São José do Rio Preto","Recife","Canoas","Linhares","Osasco","Florianópolis","Rio de Janeiro","Belo Horizonte","Campo Grande","Curitiba","Feira de Santana","Aruja","Juazeiro","Belém","Cascavel","Goiânia","Lençóis Paulista","Maringá","Porto Velho"];
 const SEED=[];
 const KEY="appPai.caminhoes.v1";
-let db=[],S={tela:"dash",rdt:"",rcc:"",id:null,busca:"",fp:"",fcc:"",fet:"",fes:"p",fst:"",fdt:"",fx:"",via:"",ed:null};
+let db=[],S={pdt:"",tela:"dash",rdt:"",rcc:"",id:null,busca:"",fp:"",fcc:"",fet:"",fes:"p",fst:"",fdt:"",fx:"",via:"",ed:null};
 try{db=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){db=[]}
 let memOnly=false;
 const mig=v=>{if(v.obs&&!v.notas){v.notas=[{id:"obs0",q:"",quem:"planilha",t:String(v.obs)}];v.obs=""}if(!v.notas)v.notas=[];if(v.etapas&&v.etapas.length===11)v.etapas.splice(9,0,false);if(v.etapas)v.etapas.forEach((x,k)=>{if(x===true){v.etapas[k]=new Date().toISOString().slice(0,10);(v.aprox=v.aprox||{})[k]=1}});return v};
@@ -221,8 +221,11 @@ ${ETAPAS.map((e,i)=>`<div style="display:flex;align-items:center;gap:12px;margin
 function prazosUI(){return `<h2>Prazo por etapa (dias desde o início do veículo)</h2><p class="hint">O prazo padrão é uma estimativa inicial, ajuste como quiser. O início de cada veículo é a data da primeira etapa concluída. Quando houver 3 ou mais veículos com data de conclusão registrada no app, o prazo passa a ser a média real. Datas aproximadas de importação não entram na média.</p>
 ${ETAPAS.map((e,i)=>{const p=prazo(i);return `<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><div style="flex:1;font-size:14px"><b>${esc(e)}</b><br><small style="color:var(--cz)">${p.calc?"Em uso: média real "+p.d+" dias ("+p.n+" veículos)":"Em uso: padrão"+(p.n?" ("+p.n+" com data, faltam "+(3-p.n)+")":" (sem dados reais ainda)")}</small></div><input id="pz${i}" type="number" inputmode="numeric" style="width:84px" value="${prazos[i]}"></div>`}).join("")}
 <button class="btn sec" data-a="pzsalvar">Salvar prazos padrão</button>`}
-function procTela(){return hdr("Processos","Frotas em aberto em cada processo")+`<main><table class="vg"><thead><tr><th>Processo</th><th>Total de frotas</th></tr></thead><tbody>${ETAPAS.map((e,i)=>{const d=db.filter(v=>inProc(v,i)).length;return `<tr><td><button data-a="dentro" data-i="${i}">${esc(e)}</button></td><td><button data-a="dentro" data-i="${i}" ${d?"":'style="color:var(--cz);font-weight:600"'}>${d}</button></td></tr>`}).join("")}</tbody></table><p class="hint" style="margin-top:6px">Total de frotas em aberto em cada processo (entrada marcada e saída ainda não). Toque num processo para ver quais são.</p>
-</main>`+nav()}
+function procTela(){const ps=db.filter(v=>prog(v)<100),ds=[...new Set(ps.map(v=>v.data||"sem"))].sort((a,b)=>a==="sem"?1:b==="sem"?-1:a.localeCompare(b));
+if(S.pdt&&!ds.includes(S.pdt))S.pdt="";
+const base=db.filter(v=>!S.pdt||(S.pdt==="sem"?!v.data:v.data===S.pdt));
+return hdr("Processos","O que falta em cada processo")+`<main><label style="margin-top:0">Data de liberação</label><select data-a="f" data-f="pdt"><option value="">Todas as datas (visão geral do projeto)</option>${ds.map(d=>`<option value="${d}" ${S.pdt===d?"selected":""}>${d==="sem"?"Sem data":fdata(d)} · ${db.filter(v=>prog(v)<100&&(v.data||"sem")===d).length} em preparação</option>`).join("")}</select>
+<table class="vg" style="margin-top:12px"><thead><tr><th>Processo</th><th>Total de frotas</th></tr></thead><tbody>${ETAPAS.map((e,i)=>{const a=base.filter(v=>aplica(v,i)&&!v.etapas[i]),d=base.filter(v=>inProc(v,i)).length;return `<tr><td><button data-a="pproc" data-i="${i}">${esc(e)}</button></td><td><button data-a="pproc" data-i="${i}" ${a.length?"":'style="color:var(--cz);font-weight:600"'}>${d?`<small>${d} dentro</small>`:""}${a.length}</button></td></tr>`}).join("")}</tbody></table><p class="hint" style="margin-top:6px">Total de frotas que ainda precisam passar por cada processo${S.pdt?" (data "+(S.pdt==="sem"?"sem data":fdata(S.pdt))+")":" (todo o projeto)"}. O número azul pequeno mostra quantas estão dentro do processo agora. Toque num processo para ver a lista.</p></main>`+nav()}
 function metasTela(){const sem={};db.forEach(v=>{if(!v.data)return;const k=wk(v.data);(sem[k]=sem[k]||{n:0,ok:0});sem[k].n++;if(prog(v)===100)sem[k].ok++});
 const sk=Object.keys(sem).sort(),smx=Math.max(1,...sk.map(k=>sem[k].n));
 const pend=ETAPAS.map((e,i)=>{const a=db.filter(v=>aplica(v,i));return[e,a.filter(v=>v.etapas[i]).length,a.length]});
@@ -407,7 +410,7 @@ else if(a==="fst"){S.fst=d.v;S.fdt="";S.fx="";S.via="";S.fet="";S.tela="lista";r
 else if(a==="abrir"){S.id=d.id;S.tela="detalhe";render();scrollTo(0,0)}
 else if(a==="voltar"){if(S.tela==="imp"){S.imp=null;S.tela="backup";render();scrollTo(0,0);return}
 if(S.tela==="etapas"){S.tela="dash";S.fdt="";S.fx="";S.via=""}
-else if(S.tela==="lista"&&S.via==="proc"){S.tela="proc";S.fet="";S.fes="p";S.via=""}
+else if(S.tela==="lista"&&S.via==="proc"){S.tela="proc";S.fet="";S.fes="p";S.fdt="";S.via=""}
 else if(S.tela==="lista"&&S.via==="dash"){S.tela="dash";S.fdt="";S.fx="";S.via=""}
 else S.tela="lista";render();scrollTo(0,0)}
 else if(a==="chip"){S.ed[d.f]=S.ed[d.f]===d.v&&d.f!=="prio"?"":d.v;const y=scrollY;render();scrollTo(0,y)}
@@ -430,6 +433,7 @@ else if(a==="esfix"){const v=db.find(x=>x.id===S.id),k=+d.i,e=esv(v,k)||{};const
 m.querySelector("#s").onclick=()=>{const ve=m.querySelector("#fe").value,vs=m.querySelector("#fs").value;if(!ve){toast("Informe a data e hora da entrada");return}const ie=new Date(ve).toISOString(),is=vs?new Date(vs).toISOString():"";if(is&&is<ie){toast("A saída não pode ser antes da entrada");return}
 v.es=v.es||{};const n=v.es[k]=v.es[k]||{};n.e=ie;if(is){n.s=is;setEt(v,k,loc(is).slice(0,10))}else{delete n.s;if(v.etapas[k])setEt(v,k,false)}salvar();m.remove();toast("Salvo");render()}}
 else if(a==="estog"){const i=+d.i;escfg[i]=!escfg[i];LW("appPai.escfg",escfg);LW("appPai.escfg.u",Date.now());cfgDirty.escfg=1;persistSync();sbSchedule();const y=scrollY;render();scrollTo(0,y)}
+else if(a==="pproc"){S.via="proc";S.fet=d.i;S.fes="p";S.fst="";S.fdt=S.pdt||"";S.fx="";S.fp="";S.fcc="";S.busca="";S.tela="lista";render();scrollTo(0,0)}
 else if(a==="dentro"){S.via=S.tela==="proc"?"proc":"";S.fet=d.i;S.fes="a";S.fst="";S.fdt="";S.fx="";S.fp="";S.fcc="";S.busca="";S.tela="lista";render();scrollTo(0,0)}
 else if(a==="impsec"){S.imp.open[d.s]=!S.imp.open[d.s];const y=scrollY;render();scrollTo(0,y)}
 else if(a==="imptog"){const I=S.imp,i=+d.i;if(d.g==="novos")I.novos[i].sel=!I.novos[i].sel;else{const x=I[d.g][i];if(d.j==="*"){const all=!x.chg.every(c=>c.sel);x.chg.forEach(c=>c.sel=all)}else x.chg[+d.j].sel=!x.chg[+d.j].sel}const y=scrollY;render();scrollTo(0,y)}
