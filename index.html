@@ -250,8 +250,7 @@ return hdr("BID Lwart","Controle de Preparação de Veículos")+`<main>
 ${sd?`<p style="font-size:13px;color:var(--cz);margin:-4px 0 8px">${sd} veículos sem data de liberação.</p>`:""}
 <h2>Prioridade de atenção</h2>${urg.length?urg.map(card).join(""):`<div class="empty">Nenhum caminhão pendente.<br>Toque em <b>+ Novo</b> para cadastrar.</div>`}
 <h2>Em preparação por data de liberação</h2><p style="font-size:13px;color:var(--cz);margin:0 0 6px">${n-lib} veículos em preparação. Toque para ver a lista.</p>${porData()}
-${dentroUI()}${esUI()}${prazosUI()}<h2>Meta de veículos a liberar</h2><p style="font-size:14px;color:var(--cz);margin:0 0 8px">Deixe vazio para usar todos os cadastrados (${n}).</p>
-<input id="meta" type="number" inputmode="numeric" placeholder="${n}" value="${meta.total||""}"><button class="btn sec" data-a="metasalvar">Salvar meta</button></main>`+nav()}
+${dentroUI()}</main>`+nav()}
 const CURTO=["Doc.","ANP","CETEM","Tacógrafo","Implem.","Oficina","Adesivo","Borracharia","Sensor","S. Tanque","Lavador","Rastreador"];
 function matriz(){const g=(S.mx||[]).map(id=>db.find(v=>v.id===id)).filter(Boolean);
 const nm={ns:"Não iniciados",em:"Em andamento",at:"Atrasados"}[S.fx]||"Em preparação";
@@ -322,11 +321,12 @@ const ws=X.utils.aoa_to_sheet([s.cab,...s.rows]);ws["!cols"]=s.cab.map((c,j)=>({
 X.utils.book_append_sheet(wb,ws,nm)});
 const data=X.write(wb,{type:"array",bookType:"xlsx"});
 salvarArq("relatorio-"+hoje()+".xlsx",f=>f?data:new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}))}
-function backup(){return hdr("Backup","Salve e restaure seus dados")+`<main>
+function backup(){return hdr("Configurações","Backup, sincronização, prazos e metas")+`<main>
 <p>${memOnly?"⚠️ Este aparelho não está guardando os dados. Faça backup agora.":"Os dados ficam salvos neste aparelho. Faça um backup de vez em quando."}</p>
 <button class="btn" data-a="exportar">Salvar backup (arquivo)</button>
 <button class="btn sec" data-a="copiar">Copiar backup como texto</button>
-${syncUI()}<h2>Importar planilha Excel</h2><p class="hint">Aceita planilhas com as colunas do papel (Chassi, Frota, Placa, Prioridade, Marca, Tipo, Modelo, Tipo de medição, CC Entrega, Data de liberação e as etapas). Antes de gravar, o app compara com o que já existe e mostra o que é novo, o que mudou e o que diverge.</p>
+${syncUI()}${esUI()}${prazosUI()}<h2>Meta de veículos a liberar</h2><p style="font-size:14px;color:var(--cz);margin:0 0 8px">Deixe vazio para usar todos os cadastrados (${db.length}).</p>
+<input id="meta" type="number" inputmode="numeric" placeholder="${db.length}" value="${meta.total||""}"><button class="btn sec" data-a="metasalvar">Salvar meta</button><h2>Importar planilha Excel</h2><p class="hint">Aceita planilhas com as colunas do papel (Chassi, Frota, Placa, Prioridade, Marca, Tipo, Modelo, Tipo de medição, CC Entrega, Data de liberação e as etapas). Antes de gravar, o app compara com o que já existe e mostra o que é novo, o que mudou e o que diverge.</p>
 <input type="file" id="xarq" accept=".xlsx,.xls,.csv">${histUI()}<h2>Restaurar</h2>
 <input type="file" id="arq" accept=".json,application/json">
 <label>…ou cole o texto do backup</label><textarea id="txt" placeholder="Cole aqui"></textarea>
