@@ -134,7 +134,7 @@ const stTxt={ok:"Concluído",at:"Atrasado",em:"Em preparação"};
 const fdata=d=>d?d.split("-").reverse().join("/"):"—";
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
 function hdr(t,sub,back){return `<header><div class="hr"><button class="gear" data-a="ir" data-k="backup" aria-label="Backup e configurações">⚙️</button><img class="lg" src="logo.png" alt="Lwart"></div>${back?`<button class="back" data-a="voltar">‹ Voltar</button>`:""}<h1>${esc(t)}</h1><p>${esc(sub)}</p><span class="sy">${chipTxt()}</span></header>`}
-function nav(){const it=[["dash","🏠","Painel"],["lista","🚚","Caminhões"],["novo","+","Novo"],["rel","📄","Relatório"]];
+function nav(){const it=[["dash","🏠","Painel"],["lista","🚚","Caminhões"],["novo","+","Novo"],["proc","📋","Processos"],["rel","📄","Relatório"]];
 return `<nav>${it.map(([k,i,l])=>`<button class="${k==="novo"?"add":""} ${S.tela===k?"on":""}" data-a="ir" data-k="${k}"><span>${i}</span>${l}</button>`).join("")}</nav>`}
 const prox=v=>{const dp=ETAPAS.map((_,k)=>k).filter(k=>inProc(v,k));if(dp.length)return dp.length===1?"Em "+ETAPAS[dp[0]]:"Em "+dp.length+" processos";const f=falta(v);return !f.length?"Concluído":f.length===1?"Falta: "+ETAPAS[f[0]]:"Faltam "+f.length+" etapas"};
 function card(v){const p=prog(v),st=status(v);return `<button class="v st-${st}" data-a="abrir" data-id="${v.id}">
@@ -221,6 +221,8 @@ ${ETAPAS.map((e,i)=>`<div style="display:flex;align-items:center;gap:12px;margin
 function prazosUI(){return `<h2>Prazo por etapa (dias desde o início do veículo)</h2><p class="hint">O prazo padrão é uma estimativa inicial, ajuste como quiser. O início de cada veículo é a data da primeira etapa concluída. Quando houver 3 ou mais veículos com data de conclusão registrada no app, o prazo passa a ser a média real. Datas aproximadas de importação não entram na média.</p>
 ${ETAPAS.map((e,i)=>{const p=prazo(i);return `<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><div style="flex:1;font-size:14px"><b>${esc(e)}</b><br><small style="color:var(--cz)">${p.calc?"Em uso: média real "+p.d+" dias ("+p.n+" veículos)":"Em uso: padrão"+(p.n?" ("+p.n+" com data, faltam "+(3-p.n)+")":" (sem dados reais ainda)")}</small></div><input id="pz${i}" type="number" inputmode="numeric" style="width:84px" value="${prazos[i]}"></div>`}).join("")}
 <button class="btn sec" data-a="pzsalvar">Salvar prazos padrão</button>`}
+function procTela(){return hdr("Processos","Frotas em aberto por processo")+`<main><table class="vg"><thead><tr><th>Processo</th><th>Total de frotas</th></tr></thead><tbody>${ETAPAS.map((e,i)=>{const a=db.filter(v=>aplica(v,i)&&!v.etapas[i]),d=db.filter(v=>inProc(v,i)).length;if(!a.length)return "";return `<tr><td><button data-a="pend" data-i="${i}">${esc(e)}</button></td><td><button data-a="pend" data-i="${i}">${d?`<small>${d} dentro</small>`:""}${a.length}</button></td></tr>`}).join("")}</tbody></table><p class="hint" style="margin-top:6px">Só aparecem os processos em aberto, com o total de frotas que ainda precisam passar por eles. Toque para ver a lista.</p>
+</main>`+nav()}
 function dash(){const n=db.length,lib=db.filter(v=>prog(v)===100).length,tot=meta.total||n;
 const pg=n?Math.round(db.reduce((a,v)=>a+prog(v),0)/n):0,pm=tot?Math.min(100,Math.round(lib/tot*100)):0;
 const ate=db.filter(v=>v.data&&v.data<=hoje()).length,mp=tot?Math.min(100,Math.round(ate/tot*100)):0,libAte=db.filter(v=>v.data&&v.data<=hoje()&&prog(v)===100).length;
@@ -238,7 +240,6 @@ return hdr("BID Lwart","Controle de Preparação de Veículos")+`<main>
 <button class="card c-vm" data-a="fst" data-v="at"><b>${at.length}</b><span>Atrasados</span></button><button class="card c-cz" data-a="fst" data-v=""><b>${n}</b><span>Total cadastrados</span></button></div>
 ${sd?`<p style="font-size:13px;color:var(--cz);margin:-4px 0 8px">${sd} veículos sem data de liberação.</p>`:""}
 <h2>Prioridade de atenção</h2>${urg.length?urg.map(card).join(""):`<div class="empty">Nenhum caminhão pendente.<br>Toque em <b>+ Novo</b> para cadastrar.</div>`}
-<h2>Visão geral processos</h2><table class="vg"><thead><tr><th>Processo</th><th>Total de frotas</th></tr></thead><tbody>${ETAPAS.map((e,i)=>{const a=db.filter(v=>aplica(v,i)&&!v.etapas[i]),d=db.filter(v=>inProc(v,i)).length;if(!a.length)return "";return `<tr><td><button data-a="pend" data-i="${i}">${esc(e)}</button></td><td><button data-a="pend" data-i="${i}">${d?`<small>${d} dentro</small>`:""}${a.length}</button></td></tr>`}).join("")}</tbody></table><p class="hint" style="margin-top:6px">Só aparecem os processos em aberto, com o total de frotas que ainda precisam passar por eles. Toque para ver a lista.</p>
 <h2>Em preparação por data de liberação</h2><p style="font-size:13px;color:var(--cz);margin:0 0 6px">${n-lib} veículos em preparação. Toque para ver a lista.</p>${porData()}
 <h2>Meta por semana (liberados / previstos)</h2>${sk.length?sk.map(k=>`<div class="stk"><div class="rowb"><span>Semana de ${fdata(k)}</span><span><b>${sem[k].ok}</b> / ${sem[k].n}</span></div><div class="bar" style="width:${sem[k].n/smx*100}%;min-width:14px;background:#cfd9e5"><i style="width:${sem[k].ok/sem[k].n*100}%"></i></div></div>`).join(""):'<div class="empty">Sem datas de liberação.</div>'}
 ${dentroUI()}<h2>Veículos pendentes por etapa</h2>${pend.map(([e,f,t],i)=>`<button style="all:unset;display:block;width:100%;cursor:pointer;margin:9px 0" data-a="pend" data-i="${i}"><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:14px"><span>${esc(e)}</span><span><b>${f} / ${t}</b> <small style="color:${t-f?"var(--vm)":"#1d7a39"}">${t-f?"faltam "+(t-f):"completo"}</small>${(c=>c?` <small style="color:var(--az2)">· ${c} dentro</small>`:"")(db.filter(v=>inProc(v,i)).length)}</span></div><div class="bar" style="margin-top:4px"><i style="width:${t?Math.round(f/t*100):0}%"></i></div></button>`).join("")}
@@ -329,7 +330,7 @@ ${syncUI()}<h2>Importar planilha Excel</h2><p class="hint">Aceita planilhas com 
 <p style="color:var(--cz);font-size:13px">Restaurar adiciona e atualiza os caminhões do backup. Não apaga os que já estão no app.</p></main>`+nav()}
 function render(){const a=$("#app");
 if(!SS){a.innerHTML=loginTela();return}
-a.innerHTML=({lista,novo:form,detalhe,dash,backup,etapas:matriz,rel:relTela,imp:impTela})[S.tela]();
+a.innerHTML=({lista,novo:form,detalhe,dash,backup,proc:procTela,etapas:matriz,rel:relTela,imp:impTela})[S.tela]();
 const b=$("#busca");if(b){b.oninput=e=>{S.busca=e.target.value;const p=e.target.selectionStart;render();const n=$("#busca");n.focus();n.setSelectionRange(p,p)}}
 const xf=$("#xarq");if(xf)xf.onchange=e=>importarXls(e.target.files[0]);const f=$("#arq");if(f)f.onchange=async e=>{const t=await e.target.files[0].text();restaurar(t)}}
 const nz=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
