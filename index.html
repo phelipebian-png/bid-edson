@@ -244,7 +244,6 @@ ${dentroUI()}<h2>Veículos pendentes por etapa</h2>${pend.map(([e,f,t],i)=>`<but
 <h2>Por prioridade (liberados / total)</h2>${stk(grp(v=>v.prio))}
 <h2>Por tipo de medição</h2>${stk(grp(v=>v.medicao))}
 <h2>Por CC Entrega</h2>${stk(grp(v=>v.cc))}
-<h2>Atrasados</h2>${at.length?at.slice(0,15).map(card).join(""):'<div class="empty">Nenhum atrasado.</div>'}
 ${esUI()}${prazosUI()}<h2>Meta de veículos a liberar</h2><p style="font-size:14px;color:var(--cz);margin:0 0 8px">Deixe vazio para usar todos os cadastrados (${n}).</p>
 <input id="meta" type="number" inputmode="numeric" placeholder="${n}" value="${meta.total||""}"><button class="btn sec" data-a="metasalvar">Salvar meta</button></main>`+nav()}
 const CURTO=["Doc.","ANP","CETEM","Tacógrafo","Implem.","Oficina","Adesivo","Borracharia","Sensor","S. Tanque","Lavador","Rastreador"];
