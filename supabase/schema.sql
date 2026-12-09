@@ -1,3 +1,4 @@
+-- ATENÇÃO: se o perfis.sql já foi rodado, NÃO rode este arquivo de novo (ele recria regras abertas a qualquer logado).
 -- BID: banco compartilhado (Supabase). Rode uma vez no SQL Editor.
 create table if not exists public.veiculos (
   id text primary key,
