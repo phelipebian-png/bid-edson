@@ -99,6 +99,8 @@ const cs=new Set(CCS);db.forEach(v=>{if(v.cc&&!cs.has(v.cc)){CCS.push(v.cc);cs.a
 salvar();
 function salvar(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){memOnly=true}try{sbTrack()}catch(e){}}
 const $=s=>document.querySelector(s);
+const TELAS_INST=["proc","lista","detalhe","etapas"];
+const ACOES_INST=["ir","fst","abrir","voltar","etapa","etdata","notaadd","notadel","esin","esout","esundo","esfix","notaedit","notaok","pdver","mx","fdt","f","fes","fin","pproc","dentro","pend","limpar","entrar","sair","syncnow","perfilretry","diag"];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hoje=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const STQ=9;const aplica=(v,i)=>i!==STQ||v.medicao==="SENSOR";const aplic=v=>ETAPAS.map((_,i)=>i).filter(i=>aplica(v,i));
@@ -136,9 +138,9 @@ const status=v=>prog(v)===100?"ok":atras(v)?"at":"em";
 const stTxt={ok:"Concluído",at:"Atrasado",em:"Em preparação"};
 const fdata=d=>d?d.split("-").reverse().join("/"):"—";
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
-function hdr(t,sub,back){return `<header><div class="hr"><button class="gear" data-a="ir" data-k="backup" aria-label="Backup e configurações">⚙️</button><img class="lg" src="logo.png" alt="Lwart"></div>${back?`<button class="back" data-a="voltar">‹ Voltar</button>`:""}<h1>${esc(t)}</h1><p>${esc(sub)}</p><span class="sy">${chipTxt()}</span></header>`}
-function nav(){const it=[["dash","🏠","Painel"],["lista","🚚","Caminhões"],["novo","+","Novo"],["proc","📋","Processos"],["metas","🎯","Metas"],["rel","📄","Relatório"]];
-return `<nav>${it.map(([k,i,l])=>`<button class="${k==="novo"?"add":""} ${S.tela===k?"on":""}" data-a="ir" data-k="${k}"><span>${i}</span>${l}</button>`).join("")}</nav>`}
+function hdr(t,sub,back){return `<header><div class="hr">${ehInst()?"":`<button class="gear" data-a="ir" data-k="backup" aria-label="Backup e configurações">⚙️</button>`}<img class="lg" src="logo.png" alt="Lwart"></div>${back?`<button class="back" data-a="voltar">‹ Voltar</button>`:""}<h1>${esc(t)}</h1><p>${esc(sub)}</p><span class="sy">${chipTxt()}</span>${PERFIL?`<span style="display:block;font-size:11px;opacity:.85;margin-top:2px">Perfil: ${PERFIL_NOME[PERFIL]||""}${ehInst()&&GRUPO?" · "+esc(GRUPO):""}</span>`:""}</header>`}
+function nav(){const it=ehInst()?[["proc","📋","Processos"],["lista","🚚","Caminhões"],["sair","🚪","Sair"]]:[["dash","🏠","Painel"],["lista","🚚","Caminhões"],["novo","+","Novo"],["proc","📋","Processos"],["metas","🎯","Metas"],["rel","📄","Relatório"]];
+return `<nav>${it.map(([k,i,l])=>`<button class="${k==="novo"?"add":""} ${S.tela===k?"on":""}" data-a="${k==="sair"?"sair":"ir"}" data-k="${k}"><span>${i}</span>${l}</button>`).join("")}</nav>`}
 const prox=v=>{const dp=ETAPAS.map((_,k)=>k).filter(k=>inProc(v,k));if(dp.length)return dp.length===1?"Em "+ETAPAS[dp[0]]:"Em "+dp.length+" processos";const f=falta(v);return !f.length?"Concluído":f.length===1?"Falta: "+ETAPAS[f[0]]:"Faltam "+f.length+" etapas"};
 function card(v){const p=prog(v),st=status(v);return `<button class="v st-${st}" data-a="abrir" data-id="${v.id}">
 <div class="top"><span class="f">Frota ${esc(v.frota||"—")}</span><span><span class="tag p${(v.prio||"P2").slice(1)}">${esc(v.prio||"P2")}</span> <span class="tag t-${st}">${stTxt[st]}</span></span></div>
@@ -159,7 +161,7 @@ return hdr(S.fin?"Dentro de processos":S.fet!==""?ETAPAS[+S.fet]:"Caminhões",S.
 <div class="row"><select data-a="f" data-f="fp"><option value="">Prioridade (todas)</option>${prs.map(x=>`<option ${S.fp===x?"selected":""}>${esc(x)}</option>`).join("")}</select>
 <select data-a="f" data-f="fst"><option value="">Situação (todas)</option>${STF.map(([k,t])=>`<option value="${k}" ${S.fst===k?"selected":""}>${t}</option>`).join("")}</select></div>
 <div class="row"><select data-a="f" data-f="fcc"><option value="">CC Entrega (todos)</option>${ccs.map(x=>`<option ${S.fcc===x?"selected":""}>${esc(x)}</option>`).join("")}</select>
-<select data-a="f" data-f="fet"><option value="">Etapa (todas)</option>${ETAPAS.map((x,i)=>`<option value="${i}" ${S.fet===String(i)?"selected":""}>${esc(x)}</option>`).join("")}</select></div>
+<select data-a="f" data-f="fet"><option value="">Etapa (todas)</option>${ETAPAS.map((x,i)=>ehInst()&&!ETP.includes(i)?"":`<option value="${i}" ${S.fet===String(i)?"selected":""}>${esc(x)}</option>`).join("")}</select></div>
 ${S.fet!==""?`<div class="chips" style="margin:0 0 10px"><button class="chip ${S.fes==="p"?"on":""}" data-a="fes" data-v="p">Pendente nesta etapa</button><button class="chip ${S.fes==="a"?"on":""}" data-a="fes" data-v="a" style="${esOn(+S.fet)?"":"display:none"}">Dentro agora</button><button class="chip ${S.fes==="f"?"on":""}" data-a="fes" data-v="f">Feita nesta etapa</button></div>`:""}
 ${l.length?l.map(card).join(""):`<div class="empty">Nenhum caminhão com esses filtros.<br>${S.fet!==""&&S.fst==="ok"&&S.fes==="p"?"Veículo concluído não tem etapa pendente. Troque para <b>Feita nesta etapa</b>.":""}</div>`}</main>`+nav()}
 function chips(f,opts,cur){return `<div class="chips">${opts.map(o=>`<button type="button" class="chip ${cur===o?"on":""}" data-a="chip" data-f="${f}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`}
@@ -201,13 +203,13 @@ const p=prog(v),st=status(v);
 return hdr(`Frota ${v.frota||"—"}`,`${v.placa||"sem placa"} · ${stTxt[st]}`,true)+`<main>
 <div class="pc"><div class="bar ${st==="at"?"at":""}"><i style="width:${p}%"></i></div><b>${p}%</b></div>
 ${(()=>{const w=esperaV(v).atual;return w?`<div class="info" style="border-left:5px solid var(--am);margin:12px 0"><b>⏳ Aguardando a próxima etapa há ${fdur(w.ms)}</b><br><small>Desde a saída de ${esc(ETAPAS[w.de])}</small></div>`:""})()}<h2>Etapas do processo (${aplic(v).filter(i=>v.etapas[i]).length} de ${aplic(v).length})</h2>
-${ETAPAS.map((e,i)=>!aplica(v,i)?`<div class="step" style="opacity:.45;margin-bottom:8px"><span class="ck"></span><span><b>${esc(e)}</b><small>Não se aplica (só medição por sensor)</small></span></div>`:esOn(i)?stepES(v,i):`<div style="margin-bottom:8px"><button class="step ${v.etapas[i]?"ok":""}" style="margin:0" data-a="etapa" data-i="${i}"><span class="ck">${v.etapas[i]?"✓":""}</span><span><b>${esc(e)}</b><small>${v.etapas[i]?(v.etapas[i]===true?"Concluída":"Concluída em "+fdata(v.etapas[i])+(v.aprox&&v.aprox[i]?" (aprox.)":"")):pzTxt(v,i)}</small></span></button>${v.etapas[i]?`<button class="lnk" data-a="etdata" data-i="${i}">Alterar data de conclusão</button>`:""}</div>`).join("")}
+${ETAPAS.map((e,i)=>!aplica(v,i)?`<div class="step" style="opacity:.45;margin-bottom:8px"><span class="ck"></span><span><b>${esc(e)}</b><small>Não se aplica (só medição por sensor)</small></span></div>`:ehInst()&&!ETP.includes(i)?`<div class="step ${v.etapas[i]?"ok":""}" style="opacity:.6;margin-bottom:8px"><span class="ck">${v.etapas[i]?"✓":""}</span><span><b>${esc(e)}</b><small>${v.etapas[i]?"Concluída":"Pendente"} · somente leitura</small></span></div>`:esOn(i)?stepES(v,i):`<div style="margin-bottom:8px"><button class="step ${v.etapas[i]?"ok":""}" style="margin:0" data-a="etapa" data-i="${i}"><span class="ck">${v.etapas[i]?"✓":""}</span><span><b>${esc(e)}</b><small>${v.etapas[i]?(v.etapas[i]===true?"Concluída":"Concluída em "+fdata(v.etapas[i])+(v.aprox&&v.aprox[i]?" (aprox.)":"")):pzTxt(v,i)}</small></span></button>${v.etapas[i]?`<button class="lnk" data-a="etdata" data-i="${i}">Alterar data de conclusão</button>`:""}</div>`).join("")}
 <details class="sec"><summary>Dados do caminhão</summary><div class="info">${[["Chassi",v.chassi],["Placa",v.placa],["Marca",v.marca],["Tipo",v.tipo],["Modelo",v.modelo],["Medição",v.medicao],["CC Entrega",v.cc],["Prioridade",v.prio],["Início",inicioTxt(v)],["Liberação",fdata(v.data)],["CC Planejado",v.ccPlan],["Implementadora",v.impl],["Entrega à implementadora",fdata(v.entImpl)],["Entrega efetiva",fdata(v.efetiva)],["Documentação (status)",v.docStatus]].map(([a,b])=>`<div><small>${a}</small><b>${esc(b||"—")}</b></div>`).join("")}</div>
 </details><details class="sec obs" ${pendN(v).length?"open":""}><summary>Observações${(v.notas||[]).length?" ("+v.notas.length+")":""}${pendN(v).length?` · <span class="late">⚠ ${pendN(v).length} pendência(s)</span>`:""}</summary>${notasUI(v)}
-</details><details class="sec"><summary>Data de início</summary><div class="info" style="display:block"><b>Data de início</b><p style="font-size:13px;color:var(--cz);margin:4px 0 8px">${v.inicio?"Definida à mão.":(inicioInfo(v)?"Automática: é a data da primeira etapa concluída ("+esc(ETAPAS[inicioInfo(v).k])+(inicioInfo(v).aprox?", data aproximada da importação":"")+").":"Automática: será a data da primeira etapa que você marcar.")}</p><input type="date" id="ini" value="${esc(v.inicio||"")}"><button class="btn sec" style="margin-top:8px;padding:12px" data-a="inisalvar">Definir início manual</button>${v.inicio?`<button class="lnk" data-a="iniauto">Voltar ao automático</button>`:""}</div>
-</details>
-<button class="btn sec" data-a="editar">Editar dados</button>
-<button class="btn red" data-a="excluir">Excluir caminhão</button></main>`+nav()}
+</details>${ehInst()?"":`<details class="sec"><summary>Data de início</summary><div class="info" style="display:block"><b>Data de início</b><p style="font-size:13px;color:var(--cz);margin:4px 0 8px">${v.inicio?"Definida à mão.":(inicioInfo(v)?"Automática: é a data da primeira etapa concluída ("+esc(ETAPAS[inicioInfo(v).k])+(inicioInfo(v).aprox?", data aproximada da importação":"")+").":"Automática: será a data da primeira etapa que você marcar.")}</p><input type="date" id="ini" value="${esc(v.inicio||"")}"><button class="btn sec" style="margin-top:8px;padding:12px" data-a="inisalvar">Definir início manual</button>${v.inicio?`<button class="lnk" data-a="iniauto">Voltar ao automático</button>`:""}</div>
+</details>`}
+${ehInst()?"":`<button class="btn sec" data-a="editar">Editar dados</button>
+<button class="btn red" data-a="excluir">Excluir caminhão</button>`}</main>`+nav()}
 function bar(l,val,max,sub,cls){const p=max?Math.round(val/max*100):0;return `<div class="stk"><div class="rowb"><span>${esc(l)}</span><b>${sub??val}</b></div><div class="bar ${cls||""}"><i style="width:${p}%"></i></div></div>`}
 function grp(f){const m={};db.forEach(v=>{const k=f(v)||"—";(m[k]=m[k]||{n:0,ok:0});m[k].n++;if(prog(v)===100)m[k].ok++});return Object.entries(m).sort((a,b)=>b[1].n-a[1].n)}
 function stk(rows){const mx=Math.max(1,...rows.map(r=>r[1].n));return rows.map(([k,g])=>`<div class="stk"><div class="rowb"><span>${esc(k)}</span><span><b>${g.ok}</b> / ${g.n}</span></div><div class="bar" style="width:${g.n/mx*100}%;min-width:14px;background:#cfd9e5"><i style="width:${g.n?g.ok/g.n*100:0}%"></i></div></div>`).join("")}
@@ -229,7 +231,7 @@ function procTela(){const ps=db.filter(v=>prog(v)<100),ds=[...new Set(ps.map(v=>
 if(S.pdt&&!ds.includes(S.pdt))S.pdt="";
 const base=db.filter(v=>!S.pdt||(S.pdt==="sem"?!v.data:v.data===S.pdt));
 return hdr("Processos","O que falta em cada processo")+`<main><label style="margin-top:0">Data de liberação</label><select data-a="f" data-f="pdt"><option value="">Todas as datas (visão geral do projeto)</option>${ds.map(d=>`<option value="${d}" ${S.pdt===d?"selected":""}>${d==="sem"?"Sem data":fdata(d)} · ${db.filter(v=>prog(v)<100&&(v.data||"sem")===d).length} em preparação</option>`).join("")}</select>
-<div class="pr-sum"><div><b>${base.filter(v=>prog(v)<100).length}</b><span>frotas em preparação</span></div><button class="sumb" data-a="fin"><b>${base.filter(v=>anyProc(v)).length}</b><span>dentro de algum processo</span></button></div><div class="pr-l">${ETAPAS.map((e,i)=>{const ap=base.filter(v=>aplica(v,i)),a=ap.filter(v=>!v.etapas[i]),d=base.filter(v=>inProc(v,i)).length,em=esperaMedia(i),pn=ap.filter(v=>pendN(v,i).length).length,pc=ap.length?Math.round((ap.length-a.length)/ap.length*100):0;return `<button class="pr ${a.length?"":"z"}" data-a="pproc" data-i="${i}"><div class="pr-t"><span class="pr-n">${esc(e)}</span>${d?`<span class="pr-d">${d} dentro</span>`:""}<span class="pr-c">${a.length}</span><span class="dpa">›</span></div><div class="bar"><i style="width:${pc}%"></i></div><small>${ap.length-a.length} de ${ap.length} concluídas${pn?` · <b class="late">⚠ ${pn} com pendência</b>`:""}${em.n?` · ⏳ espera média p/ entrar: ${fdur(em.ms)} (${em.n})`:""}</small></button>`}).join("")}</div><p class="hint" style="margin-top:6px">O número à direita é o total de frotas que ainda faltam em cada processo${S.pdt?" (data "+(S.pdt==="sem"?"sem data":fdata(S.pdt))+")":" (todo o projeto)"}. Verde = nada pendente. Toque num processo para ver a lista.</p></main>`+nav()}
+<div class="pr-sum"><div><b>${base.filter(v=>prog(v)<100).length}</b><span>frotas em preparação</span></div><button class="sumb" data-a="fin"><b>${base.filter(v=>anyProc(v)).length}</b><span>dentro de algum processo</span></button></div><div class="pr-l">${ETAPAS.map((e,i)=>{if(ehInst()&&!ETP.includes(i))return"";const ap=base.filter(v=>aplica(v,i)),a=ap.filter(v=>!v.etapas[i]),d=base.filter(v=>inProc(v,i)).length,em=esperaMedia(i),pn=ap.filter(v=>pendN(v,i).length).length,pc=ap.length?Math.round((ap.length-a.length)/ap.length*100):0;return `<button class="pr ${a.length?"":"z"}" data-a="pproc" data-i="${i}"><div class="pr-t"><span class="pr-n">${esc(e)}</span>${d?`<span class="pr-d">${d} dentro</span>`:""}<span class="pr-c">${a.length}</span><span class="dpa">›</span></div><div class="bar"><i style="width:${pc}%"></i></div><small>${ap.length-a.length} de ${ap.length} concluídas${pn?` · <b class="late">⚠ ${pn} com pendência</b>`:""}${em.n?` · ⏳ espera média p/ entrar: ${fdur(em.ms)} (${em.n})`:""}</small></button>`}).join("")}</div><p class="hint" style="margin-top:6px">O número à direita é o total de frotas que ainda faltam em cada processo${S.pdt?" (data "+(S.pdt==="sem"?"sem data":fdata(S.pdt))+")":" (todo o projeto)"}. Verde = nada pendente. Toque num processo para ver a lista.</p></main>`+nav()}
 function metasTela(){const sem={};db.forEach(v=>{if(!v.data)return;const k=wk(v.data);(sem[k]=sem[k]||{n:0,ok:0});sem[k].n++;if(prog(v)===100)sem[k].ok++});
 const sk=Object.keys(sem).sort(),smx=Math.max(1,...sk.map(k=>sem[k].n));
 const pend=ETAPAS.map((e,i)=>{const a=db.filter(v=>aplica(v,i));return[e,a.filter(v=>v.etapas[i]).length,a.length]});
@@ -332,7 +334,7 @@ function backup(){return hdr("Configurações","Backup, sincronização, prazos 
 <p>${memOnly?"⚠️ Este aparelho não está guardando os dados. Faça backup agora.":"Os dados ficam salvos neste aparelho. Faça um backup de vez em quando."}</p>
 <button class="btn" data-a="exportar">Salvar backup (arquivo)</button>
 <button class="btn sec" data-a="copiar">Copiar backup como texto</button>
-${syncUI()}${esUI()}${prazosUI()}<h2>Meta de veículos a liberar</h2><p style="font-size:14px;color:var(--cz);margin:0 0 8px">Deixe vazio para usar todos os cadastrados (${db.length}).</p>
+${syncUI()}${gruposUI()}${esUI()}${prazosUI()}<h2>Meta de veículos a liberar</h2><p style="font-size:14px;color:var(--cz);margin:0 0 8px">Deixe vazio para usar todos os cadastrados (${db.length}).</p>
 <input id="meta" type="number" inputmode="numeric" placeholder="${db.length}" value="${meta.total||""}"><button class="btn sec" data-a="metasalvar">Salvar meta</button><h2>Importar planilha Excel</h2><p class="hint">Aceita planilhas com as colunas do papel (Chassi, Frota, Placa, Prioridade, Marca, Tipo, Modelo, Tipo de medição, CC Entrega, Data de liberação e as etapas). Antes de gravar, o app compara com o que já existe e mostra o que é novo, o que mudou e o que diverge.</p>
 <input type="file" id="xarq" accept=".xlsx,.xls,.csv">${histUI()}<h2>Restaurar</h2>
 <input type="file" id="arq" accept=".json,application/json">
@@ -341,6 +343,8 @@ ${syncUI()}${esUI()}${prazosUI()}<h2>Meta de veículos a liberar</h2><p style="f
 <p style="color:var(--cz);font-size:13px">Restaurar adiciona e atualiza os caminhões do backup. Não apaga os que já estão no app.</p></main>`+nav()}
 function render(){const a=$("#app");
 if(!SS){a.innerHTML=loginTela();return}
+if(!ehGestor()&&!ehInst()){a.innerHTML=semPerfilTela();if(PERFIL===null&&!perfilErr&&!window._pf){window._pf=1;carregaPerfil().finally(()=>{window._pf=0})}return}
+if(ehInst()&&!TELAS_INST.includes(S.tela)){S.tela="proc"}
 a.innerHTML=({lista,novo:form,detalhe,dash,backup,proc:procTela,metas:metasTela,etapas:matriz,rel:relTela,imp:impTela})[S.tela]();
 const b=$("#busca");if(b){b.oninput=e=>{S.busca=e.target.value;const p=e.target.selectionStart;render();const n=$("#busca");n.focus();n.setSelectionRange(p,p)}}
 const xf=$("#xarq");if(xf)xf.onchange=e=>importarXls(e.target.files[0]);const f=$("#arq");if(f)f.onchange=async e=>{const t=await e.target.files[0].text();restaurar(t)}}
@@ -408,7 +412,10 @@ document.addEventListener("input",e=>{const f=e.target.dataset.f;if(S.tela==="no
 document.addEventListener("change",e=>{const t=e.target,a=t.dataset.a;const f=t.dataset.f;
 if(S.tela==="novo"&&S.ed&&(f==="marca"||f==="tipo")){S.ed.modelo="";S.ed.outro=false;const y=scrollY;render();scrollTo(0,y);return}
 if(S.tela==="novo"&&S.ed&&t.dataset.sel){if(t.value==="__outro"){S.ed.outro=true;S.ed.modelo=""}else S.ed.outro=false;const y=scrollY;render();scrollTo(0,y);return}if(a==="f"){S[t.dataset.f]=t.value;render()}})
-document.addEventListener("click",async e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,d=t.dataset;if(a!=="fin"&&a!=="abrir"&&a!=="f"&&a!=="chip"&&a!=="fes")S.fin=false;
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,d=t.dataset;if(ehInst()&&!ACOES_INST.includes(a)){return}
+if(ehInst()&&a==="ir"&&!TELAS_INST.includes(d.k)){return}
+if(ehInst()&&["etapa","mx","esin","esout","esundo","esfix","etdata"].includes(a)&&!ETP.includes(+d.i)){toast("Você não tem acesso a esta etapa");return}
+if(a!=="fin"&&a!=="abrir"&&a!=="f"&&a!=="chip"&&a!=="fes")S.fin=false;
 if(a==="ir"){if(d.k==="novo"){S.ed={id:Date.now().toString(36),chassi:"",frota:"",placa:"",prio:"P1",marca:"",tipo:"",modelo:"",medicao:"",cc:"",data:"",etapas:ETAPAS.map(()=>false),ccPlan:"",impl:"",entImpl:"",obs:"",inicio:""}}S.tela=d.k;S.via="";if(d.k==="lista"){S.fst="";S.fdt="";S.fx="";S.fet="";S.fes="p";S.fp="";S.fcc="";S.busca="";}render();scrollTo(0,0)}
 else if(a==="fst"){S.fst=d.v;S.fdt="";S.fx="";S.via="";S.fet="";S.tela="lista";render();scrollTo(0,0)}
 else if(a==="abrir"){S.id=d.id;S.tela="detalhe";render();scrollTo(0,0)}
@@ -431,7 +438,8 @@ else if(a==="notadel"){confirma("Apagar esta observação?",()=>{const v=db.find
 else if(a==="excluir"){confirma("Excluir este caminhão? Não dá para desfazer.",()=>{db=db.filter(x=>x.id!==S.id);salvar();S.tela="lista";render()})}
 else if(a==="exportar"){const t=bkp();salvarArq("caminhoes-backup-"+hoje()+".json",f=>f?t:new Blob([t],{type:"application/json"}))}
 else if(a==="copiar")copiar();
-else if(a==="entrar"){const em=$("#lem").value.trim(),pw=$("#lpw").value;if(!em||!pw){$("#lerr").textContent="Preencha e-mail e senha.";return}t.disabled=true;t.textContent="Entrando...";let m;try{m=await sbLogin(em,pw)}catch(x){m="Sem conexão. Conecte à internet para entrar."}if(m){loginMsg=m;render();return}S.tela="dash";render();sbSync()}
+else if(a==="entrar"){const em=$("#lem").value.trim(),pw=$("#lpw").value;if(!em||!pw){$("#lerr").textContent="Preencha e-mail e senha.";return}t.disabled=true;t.textContent="Entrando...";let m;try{m=await sbLogin(em,pw)}catch(x){m="Sem conexão. Conecte à internet para entrar."}if(m){loginMsg=m;render();return}S.tela="dash";PERFIL=null;perfilErr="";LW("appPai.perfil",null);render()}
+else if(a==="perfilretry"){perfilErr="";PERFIL=null;render()}
 else if(a==="syncnow"){if(navigator.onLine===false){toast("Sem internet agora");return}await sbSync();toast(sbErr?"Não foi possível sincronizar":"Sincronizado");render()}
 else if(a==="sair")sbSair();
 else if(a==="pend"){S.fet=d.i;S.fes="p";S.fst="";S.fdt="";S.fx="";S.fp="";S.fcc="";S.busca="";S.via="";S.tela="lista";render();scrollTo(0,0)}
@@ -463,16 +471,20 @@ else if(a==="iniauto"){db.find(v=>v.id===S.id).inicio="";salvar();toast("Início
 else if(a==="inisalvar"){const x=$("#ini").value;if(!x){toast("Escolha a data");return}db.find(v=>v.id===S.id).inicio=x;salvar();toast("Início salvo");render()}
 else if(a==="pzsalvar"){prazos=ETAPAS.map((_,i)=>Math.max(0,parseInt($("#pz"+i).value)||0));try{localStorage.setItem("appPai.prazos.v1",JSON.stringify(prazos))}catch(x){}LW("appPai.prazos.u",Date.now());cfgDirty.prazos=1;persistSync();sbSchedule();toast("Prazos salvos");render()}
 else if(a==="metasalvar"){meta.total=Math.max(0,parseInt($("#meta").value)||0);try{localStorage.setItem("appPai.meta.v1",JSON.stringify(meta))}catch(x){}meta._u=Date.now();LW("appPai.meta.v1",meta);cfgDirty.meta=1;persistSync();sbSchedule();toast("Meta salva");render()}
+else if(a==="gtog"){const g=GR&&GR[+d.g];if(!g)return;const i=+d.i;g.etapas=g.etapas.includes(i)?g.etapas.filter(x=>x!==i):[...g.etapas,i].sort((a,b)=>a-b);g.sujo=1;const y=scrollY;render();scrollTo(0,y)}
+else if(a==="gsalvar"){const g=GR&&GR[+d.g];if(!g)return;try{await sbReq("/rest/v1/grupos?on_conflict=nome",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{nome:g.nome,etapas:g.etapas}])});g.sujo=0;toast("Grupo salvo")}catch(x){toast("Não foi possível salvar (precisa de internet)")}const y=scrollY;render();scrollTo(0,y)}
+else if(a==="gnovo"){const n=($("#gnome").value||"").trim();if(!n){toast("Escreva o nome do grupo");return}if((GR||[]).some(g=>g.nome.toLowerCase()===n.toLowerCase())){toast("Já existe um grupo com esse nome");return}try{await sbReq("/rest/v1/grupos",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify([{nome:n,etapas:[]}])});(GR=GR||[]).push({nome:n,etapas:[]});toast("Grupo criado: marque as etapas e salve")}catch(x){toast("Não foi possível criar (precisa de internet)")}render()}
+
 else if(a==="importar"){restaurar($("#txt").value)}});
 async function copiar(){try{await navigator.clipboard.writeText(bkp());toast("Backup copiado. Cole em um lugar seguro (ex.: WhatsApp para você mesmo).")}catch(e){const x=$("#txt");if(x){x.value=bkp();x.select();toast("Copie o texto da caixa abaixo")}}}
 /* ===== Sincronização com o banco compartilhado (Supabase) ===== */
 var SB_URL="https://vxmedmrsbtxgkalgjpxj.supabase.co",SB_KEY="sb_publishable_krO76k91_dX1vGRvRLZ5rg_6TfpD_Hc";
-var sbErrDet="",SS=null,dirty={},tomb={},snap={},lastSync="",syncing=false,sbErr="",cfgDirty={},sbReady=false,sbTimer=null,sbAt="",loginMsg="";
+var PERFIL=null,ETP=[],GRUPO="",GR=null,perfilErr="",sbErrDet="",SS=null,dirty={},tomb={},snap={},lastSync="",syncing=false,sbErr="",cfgDirty={},sbReady=false,sbTimer=null,sbAt="",loginMsg="";
 const LS=(k,d)=>{try{const x=localStorage.getItem(k);return x?JSON.parse(x):d}catch(e){return d}};
 const LW=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function stab(o){if(Array.isArray(o))return"["+o.map(stab).join(",")+"]";if(o&&typeof o==="object")return"{"+Object.keys(o).filter(k=>k!=="_u").sort().map(k=>JSON.stringify(k)+":"+stab(o[k])).join(",")+"}";return JSON.stringify(o)}
 function persistSync(){LW("appPai.dirty",dirty);LW("appPai.tomb",tomb);LW("appPai.cfgd",cfgDirty);try{localStorage.setItem("appPai.last",lastSync)}catch(e){}}
-function sbInit(){SS=LS("appPai.sess",null);dirty=LS("appPai.dirty",{});tomb=LS("appPai.tomb",{});cfgDirty=LS("appPai.cfgd",{});try{lastSync=localStorage.getItem("appPai.last")||""}catch(e){}
+function sbInit(){SS=LS("appPai.sess",null);{const c=SS&&LS("appPai.perfil",null);PERFIL=c&&c.perfil||null;ETP=(c&&c.etapas)||[];GRUPO=(c&&c.grupo)||""}dirty=LS("appPai.dirty",{});tomb=LS("appPai.tomb",{});cfgDirty=LS("appPai.cfgd",{});try{lastSync=localStorage.getItem("appPai.last")||""}catch(e){}
 snap={};db.forEach(v=>{snap[v.id]=stab(v)});sbReady=true}
 function sbTrack(){if(!sbReady)return;const ids=new Set();let ch=false;
 db.forEach(v=>{ids.add(v.id);const s=stab(v);if(snap[v.id]!==s){snap[v.id]=s;v._u=Date.now();dirty[v.id]=1;delete tomb[v.id];ch=true}});
@@ -490,8 +502,8 @@ const r=await fetch(SB_URL+path,{...opt,headers:{apikey:SB_KEY,Authorization:"Be
 if(r.status===401&&!retry){SS.exp=0;return sbReq(path,opt,1)}
 if(!r.ok)throw new Error("http "+r.status+" "+(await r.text().catch(()=>"")).slice(0,120));
 const t=await r.text();return t?JSON.parse(t):null}
-async function sbLogin(email,pw){const r=await sbAuth({email,password:pw},"password");if(!r.ok)return r.status===400||r.status===401?"E-mail ou senha incorretos.":"Não foi possível entrar ("+r.status+").";sbSess(r.j,email);loginMsg="";try{if(!localStorage.getItem("appPai.init")){db.forEach(v=>{if(!v._u)v._u=Date.now();dirty[v.id]=1});localStorage.setItem("appPai.init","1");persistSync()}}catch(e){}return""}
-async function sbSync(){if(!SS||syncing)return;if(navigator.onLine===false){sbChip();return}syncing=true;sbChip();let ch=false;
+async function sbLogin(email,pw){const r=await sbAuth({email,password:pw},"password");if(!r.ok)return r.status===400||r.status===401?"E-mail ou senha incorretos.":"Não foi possível entrar ("+r.status+").";sbSess(r.j,email);loginMsg="";try{if(!localStorage.getItem("appPai.init")&&false){db.forEach(v=>{if(!v._u)v._u=Date.now();dirty[v.id]=1});localStorage.setItem("appPai.init","1");persistSync()}}catch(e){}return""}
+async function sbSync(){if(!SS||syncing||(!ehGestor()&&!ehInst()))return;if(navigator.onLine===false){sbChip();return}syncing=true;sbChip();let ch=false;
 try{
 const rows=await sbReq("/rest/v1/veiculos?select=id,dados,excluido,atualizado_em&order=atualizado_em.asc&limit=1000"+(lastSync?"&atualizado_em=gt."+encodeURIComponent(lastSync):""),{method:"GET"});
 (rows||[]).forEach(r=>{const d=r.dados||{},i=db.findIndex(v=>v.id===r.id),loc=i>=0?db[i]:null;
@@ -505,31 +517,42 @@ if(c.chave==="escfg"&&Array.isArray(v.v)&&v.v.length===ETAPAS.length&&(v._u||0)>
 if(c.chave==="prazos"&&Array.isArray(v.v)&&v.v.length===ETAPAS.length&&(v._u||0)>LS("appPai.prazos.u",0)&&!cfgDirty.prazos){prazos=v.v;LW("appPai.prazos.v1",prazos);LW("appPai.prazos.u",v._u);ch=true}});
 const ids=Object.keys(dirty),tids=Object.keys(tomb),sent={};
 const body=[];ids.forEach(id=>{const v=db.find(x=>x.id===id);if(v){sent[id]=v._u;body.push({id,dados:v,excluido:false})}else delete dirty[id]});
-tids.forEach(id=>body.push({id,dados:{id,_u:tomb[id]},excluido:true}));
-if(body.length){await sbReq("/rest/v1/veiculos?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(body)});
+if(ehGestor())tids.forEach(id=>body.push({id,dados:{id,_u:tomb[id]},excluido:true}));
+if(ehInst()){for(const x of body){await sbReq("/rest/v1/veiculos?id=eq."+encodeURIComponent(x.id),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({dados:x.dados})})}ids.forEach(id=>{const v=db.find(x=>x.id===id);if(!v||v._u===sent[id])delete dirty[id]});tids.forEach(id=>delete tomb[id])}
+else if(body.length){await sbReq("/rest/v1/veiculos?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(body)});
 ids.forEach(id=>{const v=db.find(x=>x.id===id);if(!v||v._u===sent[id])delete dirty[id]});tids.forEach(id=>delete tomb[id])}
-const cb=[];if(cfgDirty.meta)cb.push({chave:"meta",valor:meta});if(cfgDirty.prazos)cb.push({chave:"prazos",valor:{v:prazos,_u:LS("appPai.prazos.u",Date.now())}});
+const cb=[];if(ehInst()){cfgDirty={}}else{if(cfgDirty.meta)cb.push({chave:"meta",valor:meta});if(cfgDirty.prazos)cb.push({chave:"prazos",valor:{v:prazos,_u:LS("appPai.prazos.u",Date.now())}});
 if(cfgDirty.escfg)cb.push({chave:"escfg",valor:{v:escfg,_u:LS("appPai.escfg.u",Date.now())}});
-if(cfgDirty.hist)cb.push({chave:"hist",valor:{v:hist,_u:Date.now()}});
+if(cfgDirty.hist)cb.push({chave:"hist",valor:{v:hist,_u:Date.now()}})}
 if(cb.length){await sbReq("/rest/v1/config?on_conflict=chave",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(cb)});cfgDirty={}}
 sbErr="";sbErrDet="";sbAt=new Date().toTimeString().slice(0,5)}catch(e){sbErrDet=String(e&&e.message||e);sbErr=SS?(e instanceof TypeError?"Sem conexão":"Erro ao sincronizar"):"";if(!SS){render()}}
 syncing=false;LW(KEY,db);persistSync();sbChip();
 if(ch&&SS&&S.tela!=="novo"&&S.tela!=="login"){const ae=document.activeElement;if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))render()}}
-function sbSair(){confirma(pendentes()?"Há "+pendentes()+" alterações ainda não enviadas. Sair mesmo assim?":"Sair da conta neste aparelho?",()=>{SS=null;try{localStorage.removeItem("appPai.sess")}catch(e){}render()})}
+function sbSair(){confirma(pendentes()?"Há "+pendentes()+" alterações ainda não enviadas. Sair mesmo assim?":"Sair da conta neste aparelho?",()=>{SS=null;PERFIL=null;try{localStorage.removeItem("appPai.sess");localStorage.removeItem("appPai.perfil")}catch(e){}render()})}
 function loginTela(){return `<header><img class="lg" src="logo.png" alt="Lwart"><h1>BID Lwart</h1><p>Controle de Preparação de Veículos</p></header><main><h2>Entrar</h2><p style="font-size:14px;color:var(--cz)">Use o e-mail e a senha que você recebeu.${typeof navigator!=="undefined"&&navigator.onLine===false?" <b>Sem internet agora:</b> conecte para entrar.":""}</p>
 <label>E-mail</label><input id="lem" type="email" autocomplete="username" autocapitalize="none" inputmode="email"><label>Senha</label><input id="lpw" type="password" autocomplete="current-password">
 <p id="lerr" class="late" style="margin:10px 0 0">${esc(loginMsg)}</p><button class="btn" data-a="entrar">Entrar</button></main>`}
+function gruposUI(){if(!ehGestor())return"";if(GR===null&&!window._gl){window._gl=1;sbReq("/rest/v1/grupos?select=nome,etapas&order=nome",{method:"GET"}).then(r=>{GR=(r||[]).map(g=>({nome:g.nome,etapas:(g.etapas||[]).map(Number)}))}).catch(e=>{GR=[];toast("Não consegui carregar os grupos")}).finally(()=>{window._gl=0;render()})}
+return `<h2>Grupos externos</h2><p class="hint">Cada instalador pertence a um grupo. Marque as etapas que o grupo pode atualizar; no resto ele só olha. O banco também barra o que não estiver marcado.</p>
+${GR===null?`<div class="empty" style="padding:12px">Carregando...</div>`:GR.map((g,gi)=>`<div class="v" style="cursor:default"><b>${esc(g.nome)}</b>${ETAPAS.map((e,i)=>`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><button class="cx ${g.etapas.includes(i)?"on":""}" style="width:30px;height:30px;font-size:16px;flex:none" data-a="gtog" data-g="${gi}" data-i="${i}">${g.etapas.includes(i)?"✓":""}</button><span style="font-size:14px">${esc(e)}</span></div>`).join("")}<button class="btn sec" style="padding:12px;${g.sujo?"":"opacity:.6"}" data-a="gsalvar" data-g="${gi}">${g.sujo?"Salvar grupo":"Salvo"}</button></div>`).join("")}
+<label>Novo grupo</label><input id="gnome" placeholder="Ex.: Instalador de sensor"><button class="btn sec" data-a="gnovo">Criar grupo</button>
+<p class="hint">Para colocar uma pessoa num grupo, rode no SQL Editor do Supabase: <code>select public.bid_definir_perfil('email','instalador','Nome do grupo');</code></p>`}
+
 function syncUI(){return `<h2>Conta e sincronização</h2><div class="v" style="cursor:default"><div style="font-size:14px">Conectado como <b>${esc(SS?SS.email:"")}</b></div><div class="s" style="margin:4px 0 0">${esc(chipTxt())}${sbAt?" · última sincronização "+sbAt:""}</div></div>
 ${sbErrDet?`<div class="v late" style="cursor:default;font-size:12px;word-break:break-all;font-weight:400">Detalhe do erro: ${esc(sbErrDet)}</div>`:""}<button class="btn" data-a="syncnow">Sincronizar agora</button><button class="btn sec" data-a="diag">Testar conexão com o banco</button><pre id="diag" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0"></pre><button class="btn red" data-a="sair">Sair da conta</button>`}
 var hist=LS("appPai.hist",[]);
 function addHist(e){hist.unshift({id:Date.now()+"-"+Math.random().toString(36).slice(2,6),q:new Date().toISOString(),quem:SS?SS.email:"",...e});hist=hist.slice(0,100);LW("appPai.hist",hist);cfgDirty.hist=1;persistSync();sbSchedule()}
 function histUI(){if(!hist.length)return"";return `<h2>Histórico de importações</h2>`+hist.slice(0,10).map(x=>{const d=new Date(x.q);return `<div class="v" style="cursor:default;font-size:13px"><b>${d.toLocaleDateString("pt-BR")} ${d.toTimeString().slice(0,5)}</b> · ${esc(x.quem||"—")}<br>${esc(x.arq||"")}: ${x.novos} novos, ${x.atual} atualizados, ${x.iguais} sem mudança</div>`}).join("")}
+const ehGestor=()=>PERFIL==="gestor",ehInst=()=>PERFIL==="instalador";
+const PERFIL_NOME={gestor:"Gestor",instalador:"Externo / Instalador"};
+async function carregaPerfil(){if(!SS)return;try{const r=await sbReq("/rest/v1/rpc/bid_meu_perfil",{method:"POST",body:"{}"});if(r&&(r.perfil==="gestor"||r.perfil==="instalador")){PERFIL=r.perfil;ETP=(r.etapas||[]).map(Number);GRUPO=r.grupo||""}else{PERFIL="nenhum";ETP=[];GRUPO=""}perfilErr="";LW("appPai.perfil",{perfil:PERFIL,etapas:ETP,grupo:GRUPO})}catch(e){const c=LS("appPai.perfil",null);if(c&&c.perfil&&c.perfil!=="nenhum"){PERFIL=c.perfil;ETP=c.etapas||[];GRUPO=c.grupo||""}else{PERFIL=null;perfilErr=(e instanceof TypeError)?"Sem conexão. Conecte à internet para entrar.":"Não foi possível verificar seu perfil ("+String(e&&e.message||e).slice(0,80)+")."}}render();if(PERFIL==="gestor"||PERFIL==="instalador")sbSync()}
+function semPerfilTela(){const ld=PERFIL===null&&!perfilErr;return `<header><img class="lg" src="logo.png" alt="Lwart"><h1>BID Lwart</h1><p>Controle de Preparação de Veículos</p></header><main>${ld?`<h2>Verificando seu acesso...</h2>`:`<h2>${PERFIL==="nenhum"?"Acesso ainda não liberado":"Não foi possível entrar"}</h2><p style="font-size:14px;color:var(--cz)">${PERFIL==="nenhum"?"Sua conta existe, mas ainda não tem um perfil de acesso. Peça ao gestor para liberar.":esc(perfilErr)}</p><button class="btn" data-a="perfilretry">Tentar de novo</button>`}<button class="btn sec" data-a="sair">Sair da conta</button></main>`}
 window.addEventListener("online",()=>{sbChip();sbSync()});window.addEventListener("offline",sbChip);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sbSync()});
 setInterval(()=>{if(document.visibilityState==="visible")sbSync()},30000);
 sbInit();
 
-render();if(SS)sbSync();
+render();if(SS)carregaPerfil();
 try{if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 </script>
 </body>
