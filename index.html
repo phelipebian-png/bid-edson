@@ -358,7 +358,7 @@ function backup(){return hdr("Configurações","Backup, sincronização, prazos 
 <button class="btn sec" data-a="copiar">Copiar backup como texto</button>
 ${syncUI()}${gruposUI()}${esUI()}${prazosUI()}<h2>Meta de veículos a liberar</h2><p style="font-size:14px;color:var(--cz);margin:0 0 8px">Deixe vazio para usar todos os cadastrados (${db.length}).</p>
 <input id="meta" type="number" inputmode="numeric" placeholder="${db.length}" value="${meta.total||""}"><button class="btn sec" data-a="metasalvar">Salvar meta</button><h2>Importar planilha Excel</h2><p class="hint">Aceita planilhas com as colunas do papel (Chassi, Frota, Placa, Prioridade, Marca, Tipo, Modelo, Tipo de medição, CC Entrega, Data de liberação e as etapas). Antes de gravar, o app compara com o que já existe e mostra o que é novo, o que mudou e o que diverge.</p>
-<input type="file" id="xarq" accept=".xlsx,.xls,.csv">${histUI()}<h2>Restaurar</h2>
+<input type="file" id="xarq" accept=".xlsx,.xls,.csv"><h2>Atualizar cadastros pela planilha</h2><p class="hint">Lê só a aba "Missão" e corrige placa, chassi, marca, tipo, modelo, destino etc. Não mexe em etapas. Mostra tudo que vai mudar antes de gravar.</p><input type="file" id="xcad" accept=".xlsx,.xls">${histUI()}<h2>Restaurar</h2>
 <input type="file" id="arq" accept=".json,application/json">
 <label>…ou cole o texto do backup</label><textarea id="txt" placeholder="Cole aqui"></textarea>
 <button class="btn sec" data-a="importar">Restaurar do texto</button>
@@ -370,7 +370,7 @@ if(ehInst()&&!S._ini){S._ini=1;S.tela="proc"}
 if(ehInst()&&!TELAS_INST.includes(S.tela)){S.tela="proc"}
 a.innerHTML=({lista,novo:form,detalhe,dash,backup,proc:procTela,metas:metasTela,etapas:matriz,rel:relTela,imp:impTela})[S.tela]();
 const b=$("#busca");if(b){b.oninput=e=>{S.busca=e.target.value;const p=e.target.selectionStart;render();const n=$("#busca");n.focus();n.setSelectionRange(p,p)}}
-const xf=$("#xarq");if(xf)xf.onchange=e=>importarXls(e.target.files[0]);const f=$("#arq");if(f)f.onchange=async e=>{const t=await e.target.files[0].text();restaurar(t)}}
+const xf=$("#xarq");if(xf)xf.onchange=e=>importarXls(e.target.files[0]);const xc=$("#xcad");if(xc)xc.onchange=e=>importarCad(e.target.files[0]);const f=$("#arq");if(f)f.onchange=async e=>{const t=await e.target.files[0].text();restaurar(t)}}
 const nz=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const ETRX=[/^documentacao/,/^anp/,/^cetem/,/^afericao|^tacografo/,/^implementacao$|^implementacao(?!dora)/,/^checklist|^oficina/,/^adesiv/,/^borrach/,/^(inst)?sensormaneco|^maneco/,/^sensor(de)?tanque|^stanque/,/^lavador/,/^(instalacao)?rastreador/,/^concession/,/^encurt/,/^pintura/,/^vistoria/];
 const CAMPOS={chassi:/^chassi$/,frota:/^frota$/,placa:/^placa$/,prio:/^prioridade$/,marca:/^(marcadochassi|fabricantechassi|marca)$/,tipo:/^tipo$/,modelo:/^modelo$/,medicao:/^(tipodemedicao|sistemademedicao|medicao)$/,cc:/^ccentrega$/,ccPlan:/^ccplanejado$/,data:/^(dataliberacaoautomotivo|datadeentregaprevistaautomotiva|dataliberacao)$/,impl:/^implementadora$/};
@@ -378,8 +378,8 @@ const dstr=x=>x instanceof Date&&!isNaN(x)?new Date(x.getTime()+12*36e5).toISOSt
 const tcase=x=>String(x||"").trim().toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/\s(De|Do|Da)\s/g,m=>m.toLowerCase());
 const stageVal=x=>{if(x==null||x==="")return undefined;if(x instanceof Date)return dstr(x)||true;if(x===true)return true;if(x===false)return false;const s=String(x).trim();if(!s)return undefined;return /^(s|x|1|✓|✔)$/i.test(s)||/^(sim|conclu|feito|ok)/i.test(s)};
 const comb=(a,b)=>typeof a==="string"?a:typeof b==="string"?b:(a===true||b===true)?true:(a===false||b===false)?false:undefined;
-async function parseXls(file){const X=await loadXlsx(),wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});const mapa=new Map();let ign=0;
-for(const nm of wb.SheetNames){const ws=wb.Sheets[nm];if(wb.Workbook&&wb.Workbook.Sheets){const m=wb.Workbook.Sheets.find(s=>s.name===nm);if(m&&m.Hidden)continue}
+async function parseXls(file,aba){const X=await loadXlsx(),wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});const mapa=new Map();let ign=0;let usada="";
+for(const nm of wb.SheetNames){if(aba&&nz(nm)!==nz(aba))continue;usada=nm;const ws=wb.Sheets[nm];if(wb.Workbook&&wb.Workbook.Sheets){const m=wb.Workbook.Sheets.find(s=>s.name===nm);if(m&&m.Hidden)continue}
 const rows=X.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});const hi=rows.findIndex(r=>r&&r.some(c=>nz(c)==="frota"));if(hi<0)continue;
 const hd=rows[hi].map(nz),col={},et={};hd.forEach((c,i)=>{for(const k in CAMPOS)if(col[k]==null&&CAMPOS[k].test(c))col[k]=i;ETRX.forEach((r,k)=>{if(et[k]==null&&r.test(c))et[k]=i})});
 for(const r of rows.slice(hi+1)){const g=k=>col[k]==null?null:r[col[k]];const frota=String(g("frota")??"").trim();if(!frota||frota==="0"){ign++;continue}
@@ -390,14 +390,16 @@ const pl=String(g("placa")||"").replace(/\s+/g,"").toUpperCase();
 const f={chassi:ch,placa:/^(0|#N\/A)$/i.test(pl)?"":pl,prio:String(g("prio")||"").trim().toUpperCase(),marca,tipo,modelo:String(g("modelo")??"").trim(),medicao:String(g("medicao")||"").trim().toUpperCase(),cc:tcase(g("cc")),ccPlan:tcase(g("ccPlan")),data:dstr(g("data")),impl:String(g("impl")||"").trim()};
 const e=ETAPAS.map((_,k)=>et[k]==null?undefined:stageVal(r[et[k]]));const old=mapa.get(frota);
 if(!old)mapa.set(frota,{frota,f,e});else{for(const k in f)if(f[k])old.f[k]=f[k];old.e=old.e.map((x,k)=>comb(x,e[k]))}}}
-return{pl:[...mapa.values()],ign}}
+return{pl:[...mapa.values()],ign,aba:usada,abas:wb.SheetNames}}
 const FL={chassi:"Chassi",placa:"Placa",prio:"Prioridade",marca:"Marca",tipo:"Tipo",modelo:"Modelo",medicao:"Medição",cc:"CC Entrega",ccPlan:"CC Planejado",data:"Data de liberação",impl:"Implementadora"};
 const eqv=(a,b)=>String(a||"").trim().toLowerCase()===String(b||"").trim().toLowerCase();
 const shw=(k,x)=>!x?"vazio":k==="data"?fdata(x):x;
 const shs=x=>x===true?"concluída":typeof x==="string"&&x?"concluída em "+fdata(x):"pendente";
-function impComparar(pl,ign,nome){const byF=new Map(db.map(v=>[String(v.frota).trim(),v])),byC=new Map(db.filter(v=>v.chassi).map(v=>[v.chassi.toUpperCase(),v]));
-const I={nome,open:{novos:1,atual:1,conf:1},novos:[],atual:[],conf:[],iguais:0,ign};
+function impComparar(pl,ign,nome,cad){const byF=new Map(db.map(v=>[String(v.frota).trim(),v])),byC=new Map(db.filter(v=>v.chassi).map(v=>[v.chassi.toUpperCase(),v]));
+const I={nome,open:{novos:1,atual:1,conf:1},novos:[],atual:[],conf:[],iguais:0,ign,cad:!!cad,soPlan:[],soApp:[]};
+if(cad){const fp=new Set(pl.map(p=>p.frota));I.soApp=db.filter(v=>!fp.has(String(v.frota).trim())).map(v=>String(v.frota))}
 pl.forEach(p=>{const v=byF.get(p.frota);
+if(cad){if(!v){I.soPlan.push(p.frota);return}const ch=[];if(p.f.chassi&&v.chassi&&p.f.chassi.toUpperCase()!==v.chassi.toUpperCase()){I.conf.push({id:v.id,fr:v.frota,msg:"O chassi da planilha ("+p.f.chassi+") é diferente do chassi do app ("+v.chassi+"). Nada foi marcado: confira antes de aceitar.",chg:[{t:"campo",k:"chassi",label:FL.chassi,a:shw("chassi",v.chassi),b:shw("chassi",p.f.chassi),d:p.f.chassi,sel:false}]});for(const k in FL){if(k==="chassi")continue;const n=p.f[k];if(n&&!eqv(v[k],n))ch.push({t:"campo",k,label:FL[k],a:shw(k,v[k]),b:shw(k,n),d:n,sel:true})}if(ch.length)I.atual.push({id:v.id,fr:v.frota,chg:ch});return}for(const k in FL){const n=p.f[k];if(n&&!eqv(v[k],n))ch.push({t:"campo",k,label:FL[k],a:shw(k,v[k]),b:shw(k,n),d:n,sel:true})}if(ch.length)I.atual.push({id:v.id,fr:v.frota,chg:ch});else I.iguais++;return}
 if(!v){const c=p.f.chassi&&byC.get(p.f.chassi.toUpperCase());if(c)I.conf.push({id:null,fr:p.frota,msg:"O chassi "+p.f.chassi+" já está na frota "+c.frota+" do app. Não foi importado como veículo novo.",chg:[]});else I.novos.push({p,sel:true});return}
 const seg=[],cf=[];
 for(const k in FL){const n=p.f[k];if(!n||eqv(v[k],n))continue;const c={t:"campo",k,label:FL[k],a:shw(k,v[k]),b:shw(k,n),d:n};if(!v[k])seg.push({...c,sel:true});else cf.push({...c,sel:false})}
@@ -407,11 +409,14 @@ if(seg.length)I.atual.push({id:v.id,fr:v.frota,chg:seg});
 if(cf.length)I.conf.push({id:v.id,fr:v.frota,msg:"A planilha diverge do que está no app. Nada foi marcado: escolha o que aceitar.",chg:cf});
 if(!seg.length&&!cf.length)I.iguais++});
 return I}
+async function importarCad(file){if(!file)return;try{toast("Lendo a aba Missão...");const r=await parseXls(file,"Missão");if(!r.pl.length){toast("Não achei a aba Missão com a coluna Frota. Abas: "+r.abas.join(", "));return}
+S.imp=impComparar(r.pl,r.ign,file.name+" · aba "+r.aba,true);S.tela="imp";render();scrollTo(0,0)}catch(e){toast("Não foi possível ler a planilha.")}}
 async function importarXls(file){if(!file)return;try{toast("Lendo a planilha...");const r=await parseXls(file);if(!r.pl.length){toast("Não encontrei a coluna Frota nessa planilha");return}
 S.imp=impComparar(r.pl,r.ign,file.name);S.tela="imp";render();scrollTo(0,0)}catch(e){toast("Não foi possível ler a planilha. Confira se tem a coluna Frota.")}}
 function novoVeic(p){return{id:"f"+p.frota,frota:p.frota,...p.f,inicio:"",entImpl:"",obs:"",docStatus:"",efetiva:"",etapas:p.e.map(x=>x===undefined?false:x===true?hoje():x),aprox:Object.fromEntries(p.e.map((x,k)=>[k,x]).filter(([k,x])=>x===true).map(([k])=>[k,1]))}}
 function impAplicar(modo){const I=S.imp;if(!I)return;if(modo==="seguro"){I.novos.forEach(x=>x.sel=true);I.atual.forEach(a=>a.chg.forEach(c=>c.sel=true));I.conf.forEach(a=>a.chg.forEach(c=>c.sel=false))}
 let n=0;const mud=new Set();
+if(I.cad)I.novos=[];
 I.novos.forEach(x=>{if(x.sel&&!db.some(v=>String(v.frota).trim()===x.p.frota)){const v=novoVeic(x.p);db.push(v);n++;if(v.cc&&!CCS.includes(v.cc))CCS.push(v.cc)}});
 [...I.atual,...I.conf].forEach(a=>{const v=db.find(x=>x.id===a.id);if(!v)return;let ch=false;a.chg.forEach(c=>{if(!c.sel)return;if(c.t==="campo")v[c.k]=c.d;else setEt(v,c.k,c.d);ch=true});if(ch)mud.add(a.id)});
 salvar();addHist({novos:n,atual:mud.size,iguais:I.iguais,arq:I.nome});toast(n+" novos, "+mud.size+" atualizados");S.imp=null;S.tela="lista";S.fst="";S.fdt="";S.fx="";S.via="";S.fet="";render();scrollTo(0,0)}
@@ -422,7 +427,7 @@ const sec=(k,t,n,body)=>`<button class="fchip" data-a="impsec" data-s="${k}"><sp
 const vb=(g,l)=>l.map((a,i)=>`<div class="v" style="cursor:default"><div class="top"><span class="f" style="font-size:16px">Frota ${esc(a.fr)}</span>${a.chg.length?`<button class="lnk nolink" data-a="imptog" data-g="${g}" data-i="${i}" data-j="*">marcar/desmarcar todos</button>`:""}</div>${a.msg?`<div class="s" style="color:var(--vm);margin:4px 0 6px">${esc(a.msg)}</div>`:""}${a.chg.map((c,j)=>`<div style="display:flex;gap:10px;align-items:center;margin:8px 0">${tg(g,i,j,c.sel)}<div style="font-size:13px"><b>${esc(c.label)}</b><br>${esc(c.a)} → ${esc(c.b)}</div></div>`).join("")}</div>`).join("");
 const nv=I.novos.map((x,i)=>`<div class="v" style="cursor:default;display:flex;gap:10px;align-items:center">${tg("novos",i,"-",x.sel)}<div style="font-size:13px"><b>Frota ${esc(x.p.frota)}</b> · ${esc(x.p.f.placa||"sem placa")} · ${esc(x.p.f.cc||"—")}<br>${esc(x.p.f.modelo||"—")} · ${x.p.e.filter(y=>y).length} etapas concluídas</div></div>`).join("");
 return hdr("Importar planilha",I.nome,true)+`<main><div class="cards" style="margin-bottom:8px"><div class="card c-vd"><b>${I.novos.length}</b><span>Novos</span></div><div class="card c-az"><b>${I.atual.length}</b><span>Atualizados</span></div><div class="card c-cz"><b>${I.iguais}</b><span>Sem mudança</span></div><div class="card c-vm"><b>${I.conf.length}</b><span>Conflitos</span></div></div>
-<p class="hint">Nada foi gravado ainda. Etapa marcada nunca é desmarcada sozinha, e campos já preenchidos só mudam se você aceitar.${I.ign?" "+I.ign+" linhas sem frota foram ignoradas.":""}</p>
+${I.cad?`<p class="hint"><b>Atualização de cadastro pela aba Missão.</b> Só campos de cadastro mudam; etapas e marcações não são mexidas. Placa vazia, 0 ou #N/A na planilha não apaga a placa do app. Só na planilha (não adicionadas): ${I.soPlan.length?esc(I.soPlan.join(", ")):"nenhuma"}. Só no app (não mexidas): ${I.soApp.length?esc(I.soApp.join(", ")):"nenhuma"}.</p>`:""}<p class="hint">Nada foi gravado ainda. Etapa marcada nunca é desmarcada sozinha, e campos já preenchidos só mudam se você aceitar.${I.ign?" "+I.ign+" linhas sem frota foram ignoradas.":""}</p>
 <button class="btn" style="margin-top:0" data-a="impok" data-m="seguro">Aplicar tudo seguro (${I.novos.length} novos, ${seg} alterações)</button>
 <button class="btn sec" data-a="impok" data-m="sel">Aplicar selecionados (${I.novos.filter(x=>x.sel).length+cs(I.atual)+cs(I.conf)})</button>
 ${sec("novos","Novos",I.novos.length,nv)}${sec("atual","Atualizados",I.atual.length,vb("atual",I.atual))}${sec("conf","Conflitos",I.conf.length,vb("conf",I.conf))}
