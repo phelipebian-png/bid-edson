@@ -90,7 +90,8 @@ let db=[],S={pdt:"",tela:"dash",rdt:"",rcc:"",id:null,busca:"",fp:"",fcc:"",fet:
 try{db=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){db=[]}
 let memOnly=false;
 const mig=v=>{if(v.obs&&!v.notas){v.notas=[{id:"obs0",q:"",quem:"planilha",t:String(v.obs)}];v.obs=""}if(!v.notas)v.notas=[];if(v.etapas&&v.etapas.length===11)v.etapas.splice(9,0,false);if(v.etapas)v.etapas.forEach((x,k)=>{if(x===true){v.etapas[k]=new Date().toISOString().slice(0,10);(v.aprox=v.aprox||{})[k]=1}});
-if(v.etapas&&v.etapas.length<ETAPAS.length){const ap=[0,1,2,3,4,5,6,7,8,9,10,11].filter(i=>i!==9||v.medicao==="SENSOR");if(ap.length&&ap.every(i=>v.etapas[i])){let mx="";v.etapas.forEach(x=>{if(typeof x==="string"&&x>mx)mx=x});const d=mx||new Date().toISOString().slice(0,10);for(let k=12;k<ETAPAS.length;k++){v.etapas[k]=d;(v.aprox=v.aprox||{})[k]=1}}while(v.etapas.length<ETAPAS.length)v.etapas.push(false);(window._migd=window._migd||[]).push(v.id)}return v};
+if(v.etapas&&v.etapas.length<ETAPAS.length){const ap=[0,1,2,3,4,5,6,7,8,9,10,11].filter(i=>i!==9||v.medicao==="SENSOR");if(ap.length&&ap.every(i=>v.etapas[i])){let mx="";v.etapas.forEach(x=>{if(typeof x==="string"&&x>mx)mx=x});const d=mx||new Date().toISOString().slice(0,10);for(let k=12;k<ETAPAS.length;k++){v.etapas[k]=d;(v.aprox=v.aprox||{})[k]=1}}while(v.etapas.length<ETAPAS.length)v.etapas.push(false);(window._migd=window._migd||[]).push(v.id)}
+if(v.es&&v.etapas)Object.keys(v.es).forEach(k=>{const e=v.es[k];if(e&&e.s&&!v.etapas[k]){const d=new Date(e.s);if(!isNaN(d)){v.etapas[k]=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}}});return v};
 db.forEach(mig);SEED.forEach(mig);
 const PZ0=[5,10,15,15,20,22,25,25,25,25,28,28,3,8,12,18,30];
 let prazos=PZ0.slice();try{const p=JSON.parse(localStorage.getItem("appPai.prazos.v1")||"null");if(Array.isArray(p)){if(p.length===11)p.splice(9,0,25);if(p.length>=12&&p.length<=PZ0.length){while(p.length<PZ0.length)p.push(PZ0[p.length]);prazos=p}}}catch(e){}
@@ -124,7 +125,7 @@ const aguardEm=(v,k)=>{const a=aguard(v);return !!a&&a.o===k};
 const noPatio=v=>{const a=aguard(v);return !!a&&a.o==="p"};
 function setLocal(v,k,o){if(o===undefined||o===null||o===""){delete v.local;return}v.local={o:o==="p"?"p":+o,de:k,t:new Date().toISOString()}}
 const localTxt=v=>{const a=aguard(v);return !a?"":a.o==="p"?"Pátio matriz":"Aguardando "+ETAPAS[a.o]};
-function esEntrada(v,k){delete v.local;v.es=v.es||{};v.es[k]=v.es[k]||{};v.es[k].e=new Date().toISOString()}
+function esEntrada(v,k){delete v.local;v.es=v.es||{};v.es[k]={e:new Date().toISOString()}}
 function esSaida(v,k){const e=esv(v,k);if(!e||!e.e)return false;e.s=new Date().toISOString();setEt(v,k,loc(e.s).slice(0,10));return true}
 function esDesfaz(v,k){const e=esv(v,k);if(!e)return;if(e.s){delete e.s;setEt(v,k,false);if(v.local&&v.local.de===k)delete v.local}else delete v.es[k];if(v.es&&!Object.keys(v.es).length)delete v.es}
 let LPT=0;
@@ -135,7 +136,8 @@ if(navigator.vibrate)try{navigator.vibrate(40)}catch(x){}
 mxConf(v,k,acao,()=>{v=db.find(x=>x.id===v.id)||v;if(!esOn(k))setEt(v,k,false);else if(v.etapas[k]){const e=esv(v,k);if(e&&e.s)esDesfaz(v,k);else setEt(v,k,false)}else esDesfaz(v,k);salvar();toast("Desfeito");const w=$("#mxw"),sl=w?w.scrollLeft:0,st=w?w.scrollTop:0;render();const w2=$("#mxw");if(w2){w2.scrollLeft=sl;w2.scrollTop=st}})}
 (function(){let tm=null,sx=0,sy=0;document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".cx");if(!b)return;sx=e.clientX;sy=e.clientY;clearTimeout(tm);tm=setTimeout(()=>{tm=null;mxLong(b)},1000)});
 const c=()=>{clearTimeout(tm);tm=null};document.addEventListener("pointerup",c);document.addEventListener("pointercancel",c);document.addEventListener("pointermove",e=>{if(tm&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))c()});document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".cx"))e.preventDefault()})})();
-function mxFaz(v,k,onde){const eraSaida=esOn(k)&&inProc(v,k);const msg=esOn(k)?esTap(v,k):(setEt(v,k,v.etapas[k]?false:hoje()),"");if(eraSaida&&v.etapas[k])setLocal(v,k,onde);salvar();if(msg)toast(msg);const w=$("#mxw"),sl=w?w.scrollLeft:0,st=w?w.scrollTop:0;render();const w2=$("#mxw");if(w2){w2.scrollLeft=sl;w2.scrollTop=st}}
+function mxDiag(v,k){return "es="+JSON.stringify(v.es&&v.es[k])+" etapa="+JSON.stringify(v.etapas[k])+" esOn="+esOn(k)+" aplica="+aplica(v,k)+" ("+(v.frota||"")+")"}
+function mxFaz(v,k,onde){const antes=[!!v.etapas[k],inProc(v,k)].join();const idv=v.id;const eraSaida=esOn(k)&&inProc(v,k);const msg=esOn(k)?esTap(v,k):(setEt(v,k,v.etapas[k]?false:hoje()),"");if(eraSaida&&v.etapas[k])setLocal(v,k,onde);salvar();if([!!v.etapas[k],inProc(v,k)].join()===antes){toast("Não consegui marcar. Mande este código: "+mxDiag(v,k))}else{if(msg)toast(msg);const dep=[!!v.etapas[k],inProc(v,k)].join();setTimeout(()=>{const w=db.find(x=>x.id===idv);if(w&&[!!w.etapas[k],inProc(w,k)].join()!==dep)toast("A marcação voltou atrás (sincronização). Código: "+mxDiag(w,k)+" "+sbErrDet)},4500)}const w=$("#mxw"),sl=w?w.scrollLeft:0,st=w?w.scrollTop:0;render();const w2=$("#mxw");if(w2){w2.scrollLeft=sl;w2.scrollTop=st}}
 function esTap(v,k){if(v.etapas[k]){const e=esv(v,k);if(e&&e.s){esDesfaz(v,k);return"Saída desfeita: voltou para em andamento"}setEt(v,k,false);return"Etapa desmarcada"}
 if(inProc(v,k)){esSaida(v,k);return"Saída marcada às "+fdh(esv(v,k).s).slice(11)}esEntrada(v,k);return"Entrada marcada às "+fdh(esv(v,k).e).slice(11)}
 function durMedia(i){const xs=[];db.forEach(v=>{const e=esv(v,i);if(e&&e.e&&e.s){const d=new Date(e.s)-new Date(e.e);if(d>=0)xs.push(d)}});return xs.length>=3?{ms:xs.reduce((a,b)=>a+b,0)/xs.length,n:xs.length}:{ms:0,n:xs.length}}
