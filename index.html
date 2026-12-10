@@ -509,13 +509,13 @@ else if(a==="importar"){restaurar($("#txt").value)}});
 async function copiar(){try{await navigator.clipboard.writeText(bkp());toast("Backup copiado. Cole em um lugar seguro (ex.: WhatsApp para você mesmo).")}catch(e){const x=$("#txt");if(x){x.value=bkp();x.select();toast("Copie o texto da caixa abaixo")}}}
 /* ===== Sincronização com o banco compartilhado (Supabase) ===== */
 var SB_URL="https://vxmedmrsbtxgkalgjpxj.supabase.co",SB_KEY="sb_publishable_krO76k91_dX1vGRvRLZ5rg_6TfpD_Hc";
-var PERFIL=null,ETP=[],GRUPO="",GR=null,perfilErr="",sbErrDet="",SS=null,dirty={},tomb={},snap={},lastSync="",syncing=false,sbErr="",cfgDirty={},sbReady=false,sbTimer=null,sbAt="",loginMsg="";
+var REC=false,PERFIL=null,ETP=[],GRUPO="",GR=null,perfilErr="",sbErrDet="",SS=null,dirty={},tomb={},snap={},lastSync="",syncing=false,sbErr="",cfgDirty={},sbReady=false,sbTimer=null,sbAt="",loginMsg="";
 const LS=(k,d)=>{try{const x=localStorage.getItem(k);return x?JSON.parse(x):d}catch(e){return d}};
 const LW=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function stab(o){if(Array.isArray(o))return"["+o.map(stab).join(",")+"]";if(o&&typeof o==="object")return"{"+Object.keys(o).filter(k=>k!=="_u").sort().map(k=>JSON.stringify(k)+":"+stab(o[k])).join(",")+"}";return JSON.stringify(o)}
 function persistSync(){LW("appPai.dirty",dirty);LW("appPai.tomb",tomb);LW("appPai.cfgd",cfgDirty);try{localStorage.setItem("appPai.last",lastSync)}catch(e){}}
 function sbInit(){SS=LS("appPai.sess",null);{const c=SS&&LS("appPai.perfil",null);PERFIL=c&&c.perfil||null;ETP=(c&&c.etapas)||[];GRUPO=(c&&c.grupo)||""}dirty=LS("appPai.dirty",{});tomb=LS("appPai.tomb",{});cfgDirty=LS("appPai.cfgd",{});try{lastSync=localStorage.getItem("appPai.last")||""}catch(e){}
-snap={};db.forEach(v=>{snap[v.id]=stab(v)});(window._migd||[]).forEach(id=>{const v=db.find(x=>x.id===id);if(v){v._u=Date.now();dirty[id]=1}});if((window._migd||[]).length)persistSync();sbReady=true}
+snap={};db.forEach(v=>{snap[v.id]=stab(v)});try{if(SS&&!localStorage.getItem("appPai.rec1")){REC=true;lastSync=""}}catch(e){}sbReady=true}
 function sbTrack(){if(!sbReady)return;const ids=new Set();let ch=false;
 db.forEach(v=>{ids.add(v.id);const s=stab(v);if(snap[v.id]!==s){snap[v.id]=s;v._u=Date.now();dirty[v.id]=1;delete tomb[v.id];ch=true}});
 Object.keys(snap).forEach(id=>{if(!ids.has(id)){delete snap[id];delete dirty[id];tomb[id]=Date.now();ch=true}});
@@ -533,12 +533,16 @@ if(r.status===401&&!retry){SS.exp=0;return sbReq(path,opt,1)}
 if(!r.ok)throw new Error("http "+r.status+" "+(await r.text().catch(()=>"")).slice(0,120));
 const t=await r.text();return t?JSON.parse(t):null}
 async function sbLogin(email,pw){const r=await sbAuth({email,password:pw},"password");if(!r.ok)return r.status===400||r.status===401?"E-mail ou senha incorretos.":"Não foi possível entrar ("+r.status+").";sbSess(r.j,email);loginMsg="";try{if(!localStorage.getItem("appPai.init")&&false){db.forEach(v=>{if(!v._u)v._u=Date.now();dirty[v.id]=1});localStorage.setItem("appPai.init","1");persistSync()}}catch(e){}return""}
+function uniao(v,loc){let ch=false;(loc.etapas||[]).forEach((x,k)=>{if(x&&!v.etapas[k]){v.etapas[k]=x;if(loc.aprox&&loc.aprox[k]){(v.aprox=v.aprox||{})[k]=1}ch=true}});
+Object.keys(loc.es||{}).forEach(k=>{const l=loc.es[k],r=(v.es||{})[k];if(!l)return;if(!r){(v.es=v.es||{})[k]=l;ch=true}else if(l.s&&!r.s&&l.e){r.s=l.s;if(!r.e)r.e=l.e;ch=true}});
+const ids=new Set((v.notas||[]).map(n=>n.id));(loc.notas||[]).forEach(n=>{if(n&&n.id&&!ids.has(n.id)){(v.notas=v.notas||[]).push(n);ch=true}});
+if(!v.local&&loc.local){v.local=loc.local;ch=true}return ch}
 async function sbSync(){if(!SS||syncing||(!ehGestor()&&!ehInst()))return;if(navigator.onLine===false){sbChip();return}syncing=true;sbChip();let ch=false;
 try{
 const rows=await sbReq("/rest/v1/veiculos?select=id,dados,excluido,atualizado_em&order=atualizado_em.asc&limit=1000"+(lastSync?"&atualizado_em=gt."+encodeURIComponent(lastSync):""),{method:"GET"});
 (rows||[]).forEach(r=>{const d=r.dados||{},i=db.findIndex(v=>v.id===r.id),loc=i>=0?db[i]:null;
 if(r.excluido){if(loc&&(d._u||0)>=(loc._u||0)){db.splice(i,1);delete snap[r.id];delete dirty[r.id];ch=true}else if(!loc)delete tomb[r.id]}
-else if(!loc||(d._u||0)>(loc._u||0)){const v=mig({...d,id:r.id,etapas:[...(d.etapas||[])]});v.etapas=ETAPAS.map((_,k)=>v.etapas[k]||false);if(i>=0)db[i]=v;else db.push(v);snap[r.id]=stab(v);delete dirty[r.id];delete tomb[r.id];ch=true}
+else if(!loc||(d._u||0)>(loc._u||0)){const v=mig({...d,id:r.id,etapas:[...(d.etapas||[])]});v.etapas=ETAPAS.map((_,k)=>v.etapas[k]||false);const rec=REC&&loc?uniao(v,loc):false;if(i>=0)db[i]=v;else db.push(v);snap[r.id]=stab(v);delete dirty[r.id];delete tomb[r.id];if(rec){v._u=Date.now();dirty[r.id]=1}ch=true}
 if(r.atualizado_em>lastSync)lastSync=r.atualizado_em});
 const cf=await sbReq("/rest/v1/config?select=chave,valor",{method:"GET"});
 (cf||[]).forEach(c=>{if(c.chave==="hist"&&c.valor&&Array.isArray(c.valor.v)){const ids=new Set(hist.map(x=>x.id)),nw=c.valor.v.filter(x=>x&&x.id&&!ids.has(x.id));if(nw.length){hist=[...hist,...nw].sort((a,b)=>String(b.q).localeCompare(String(a.q))).slice(0,100);LW("appPai.hist",hist);ch=true}}
@@ -555,7 +559,7 @@ const cb=[];if(ehInst()){cfgDirty={}}else{if(cfgDirty.meta)cb.push({chave:"meta"
 if(cfgDirty.escfg)cb.push({chave:"escfg",valor:{v:escfg,_u:LS("appPai.escfg.u",Date.now())}});
 if(cfgDirty.hist)cb.push({chave:"hist",valor:{v:hist,_u:Date.now()}})}
 if(cb.length){await sbReq("/rest/v1/config?on_conflict=chave",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(cb)});cfgDirty={}}
-sbErr="";sbErrDet="";sbAt=new Date().toTimeString().slice(0,5)}catch(e){sbErrDet=String(e&&e.message||e);sbErr=SS?(e instanceof TypeError?"Sem conexão":"Erro ao sincronizar"):"";if(!SS){render()}}
+if(REC){REC=false;try{localStorage.setItem("appPai.rec1","1")}catch(e){}}sbErr="";sbErrDet="";sbAt=new Date().toTimeString().slice(0,5)}catch(e){sbErrDet=String(e&&e.message||e);sbErr=SS?(e instanceof TypeError?"Sem conexão":"Erro ao sincronizar"):"";if(!SS){render()}}
 syncing=false;LW(KEY,db);persistSync();sbChip();
 if(ch&&SS&&S.tela!=="novo"&&S.tela!=="login"){const ae=document.activeElement;if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))render()}}
 function sbSair(){confirma(pendentes()?"Há "+pendentes()+" alterações ainda não enviadas. Sair mesmo assim?":"Sair da conta neste aparelho?",()=>{SS=null;PERFIL=null;try{localStorage.removeItem("appPai.sess");localStorage.removeItem("appPai.perfil")}catch(e){}render()})}
