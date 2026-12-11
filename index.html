@@ -235,8 +235,8 @@ function bar(l,val,max,sub,cls){const p=max?Math.round(val/max*100):0;return `<d
 function grp(f){const m={};db.forEach(v=>{const k=f(v)||"—";(m[k]=m[k]||{n:0,ok:0});m[k].n++;if(prog(v)===100)m[k].ok++});return Object.entries(m).sort((a,b)=>b[1].n-a[1].n)}
 function stk(rows){const mx=Math.max(1,...rows.map(r=>r[1].n));return rows.map(([k,g])=>`<div class="stk"><div class="rowb"><span>${esc(k)}</span><span><b>${g.ok}</b> / ${g.n}</span></div><div class="bar" style="width:${g.n/mx*100}%;min-width:14px;background:#cfd9e5"><i style="width:${g.n?g.ok/g.n*100:0}%"></i></div></div>`).join("")}
 function wk(d){const t=new Date(d+"T12:00:00");t.setDate(t.getDate()-(t.getDay()+6)%7);return t.toISOString().slice(0,10)}
-function porData(){const ps=db.filter(v=>prog(v)<100),ds=[...new Set(ps.map(v=>v.data||"sem"))].sort((a,b)=>a==="sem"?1:b==="sem"?-1:a.localeCompare(b));
-if(!ds.length)return '<div class="empty">Nenhum veículo em preparação.</div>';
+function porData(){const ds=[...new Set(db.map(v=>v.data||"sem"))].sort((a,b)=>a==="sem"?1:b==="sem"?-1:a.localeCompare(b));
+if(!ds.length)return '<div class="empty">Nenhum veículo cadastrado.</div>';
 return ds.map(d=>{const a=db.filter(v=>(v.data||"sem")===d),c=x=>a.filter(v=>stx(v)===x).length,em=a.length-c("ok");
 const b=(x,l,cl)=>`<button class="mini ${cl}" data-a="fdt" data-d="${d}" data-x="${x}" ${c(x)?"":"disabled"}><b>${c(x)}</b>${l}</button>`;
 return `<div class="v" style="cursor:default"><button style="all:unset;display:flex;justify-content:space-between;width:100%" data-a="fdt" data-d="${d}" data-x=""><b class="f" style="font-size:17px">${d==="sem"?"Sem data":fdata(d)}</b><span><b>${em}</b> em preparação · ${a.length} no total ›</span></button>
@@ -490,7 +490,7 @@ else if(a==="etdata"){const v=db.find(x=>x.id===S.id),i=+d.i,cur=typeof v.etapas
 else if(a==="pdf")relPdf();
 else if(a==="xls")relXls();
 else if(a==="zap")relZap();
-else if(a==="fdt"){S.fdt=d.d;S.fx=d.x;S.fst="";S.fp="";S.fcc="";S.fet="";S.busca="";S.tela=d.x==="ok"?"lista":"etapas";S.via=d.x==="ok"?"dash":"";if(d.x!=="ok")S.mx=db.filter(v=>(d.d==="sem"?!v.data:v.data===d.d)&&(d.x?stx(v)===d.x:prog(v)<100)).map(v=>v.id);render();scrollTo(0,0)}
+else if(a==="fdt"){S.fdt=d.d;S.fx=d.x;S.fst="";S.fp="";S.fcc="";S.fet="";S.busca="";const so=d.x==="ok"||(d.x===""&&!db.some(v=>(d.d==="sem"?!v.data:v.data===d.d)&&prog(v)<100));S.tela=so?"lista":"etapas";S.via=so?"dash":"";if(!so)S.mx=db.filter(v=>(d.d==="sem"?!v.data:v.data===d.d)&&(d.x?stx(v)===d.x:prog(v)<100)).map(v=>v.id);render();scrollTo(0,0)}
 else if(a==="mx"){if(Date.now()-LPT<900)return;const v=db.find(x=>x.id===d.id),k=+d.i;if(!aplica(v,k))return;if(esOn(k)&&v.etapas[k]){toast("Para desfazer, segure o quadradinho apertado");return}const acao=!esOn(k)?"MARCAR como concluída":inProc(v,k)?"MARCAR A SAÍDA":"MARCAR A ENTRADA";mxConf(v,k,acao,(o,d)=>mxFaz(db.find(x=>x.id===v.id)||v,k,o,d),esOn(k)&&inProc(v,k),pedeDest(v,k))}
 else if(a==="limpar"){S.fpat=false;S.fin=false;S.fdt="";S.fx="";S.fet="";S.fes="p";S.fst="";S.fp="";S.fcc="";S.busca="";S.via="";render()}
 else if(a==="fes"){S.fes=d.v;render()}
