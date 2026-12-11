@@ -235,7 +235,8 @@ function bar(l,val,max,sub,cls){const p=max?Math.round(val/max*100):0;return `<d
 function grp(f){const m={};db.forEach(v=>{const k=f(v)||"—";(m[k]=m[k]||{n:0,ok:0});m[k].n++;if(prog(v)===100)m[k].ok++});return Object.entries(m).sort((a,b)=>b[1].n-a[1].n)}
 function stk(rows){const mx=Math.max(1,...rows.map(r=>r[1].n));return rows.map(([k,g])=>`<div class="stk"><div class="rowb"><span>${esc(k)}</span><span><b>${g.ok}</b> / ${g.n}</span></div><div class="bar" style="width:${g.n/mx*100}%;min-width:14px;background:#cfd9e5"><i style="width:${g.n?g.ok/g.n*100:0}%"></i></div></div>`).join("")}
 function wk(d){const t=new Date(d+"T12:00:00");t.setDate(t.getDate()-(t.getDay()+6)%7);return t.toISOString().slice(0,10)}
-function porData(){const ds=[...new Set(db.map(v=>v.data||"sem"))].sort((a,b)=>a==="sem"?1:b==="sem"?-1:a.localeCompare(b));
+const OCULTA_PAINEL=["2026-11-03","2026-11-09","2026-11-13","2026-11-14","2026-11-16","2026-11-23"];
+function porData(){const ds=[...new Set(db.map(v=>v.data||"sem"))].filter(d=>!OCULTA_PAINEL.includes(d)).sort((a,b)=>a==="sem"?1:b==="sem"?-1:a.localeCompare(b));
 if(!ds.length)return '<div class="empty">Nenhum veículo cadastrado.</div>';
 return ds.map(d=>{const a=db.filter(v=>(v.data||"sem")===d),c=x=>a.filter(v=>stx(v)===x).length,em=a.length-c("ok");
 const b=(x,l,cl)=>`<button class="mini ${cl}" data-a="fdt" data-d="${d}" data-x="${x}" ${c(x)?"":"disabled"}><b>${c(x)}</b>${l}</button>`;
