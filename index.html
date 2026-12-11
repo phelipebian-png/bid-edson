@@ -76,9 +76,9 @@ textarea{min-height:110px;font-size:13px}
 <body>
 <div id="app"></div>
 <script>
-const ETAPAS=["Documentação","ANP","CETEM","Aferição Tacógrafo (VDO)","Implementação","Check list Oficina","Adesivamento - Funilaria","Borracharia","Inst. Sensor Maneco","Inst. Sensor Tanque","Lavador/Lubrificação","Instalação Rastreador","Concessionária","Encurtamento de chassis","Pintura","Vistoria de coloração","Liberação"];
-// Ordem em que as etapas aparecem (índices guardados não mudam: 0-11 antigos, 12-16 novos)
-const ORD=[12,13,14,4,3,2,1,0,15,5,6,7,8,9,10,11,16];
+const ETAPAS=["Documentação","ANP","CETEM","Aferição Tacógrafo (VDO)","Implementação","Check list Oficina","Adesivamento - Funilaria","Borracharia","Inst. Sensor Maneco","Inst. Sensor Tanque","Lavador/Lubrificação","Instalação Rastreador","Concessionária","Encurtamento de chassis","Pintura","Vistoria de coloração","Liberação","Trava Anti-Furto"];
+// Ordem em que as etapas aparecem (índices guardados não mudam: 0-11 antigos, 12-16 e 17 novos)
+const ORD=[12,13,14,4,3,2,1,0,15,5,6,7,8,9,17,10,11,16];
 const EM=f=>ORD.map(i=>f(ETAPAS[i],i));
 const MARCAS=["Mercedes-Benz","Volkswagen","Iveco"];
 const TIPOS=["TOCO","3/4","3/4 truck","Utilitário","Truck","BI TRUCK"];
@@ -90,10 +90,10 @@ let db=[],S={pdt:"",tela:"dash",rdt:"",rcc:"",id:null,busca:"",fp:"",fcc:"",fet:
 try{db=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){db=[]}
 let memOnly=false;
 const mig=v=>{if(v.obs&&!v.notas){v.notas=[{id:"obs0",q:"",quem:"planilha",t:String(v.obs)}];v.obs=""}if(!v.notas)v.notas=[];if(v.etapas&&v.etapas.length===11)v.etapas.splice(9,0,false);if(v.etapas)v.etapas.forEach((x,k)=>{if(x===true){v.etapas[k]=new Date().toISOString().slice(0,10);(v.aprox=v.aprox||{})[k]=1}});
-if(v.etapas&&v.etapas.length<ETAPAS.length){const ap=[0,1,2,3,4,5,6,7,8,9,10,11].filter(i=>i!==9||v.medicao==="SENSOR");if(ap.length&&ap.every(i=>v.etapas[i])){let mx="";v.etapas.forEach(x=>{if(typeof x==="string"&&x>mx)mx=x});const d=mx||new Date().toISOString().slice(0,10);for(let k=12;k<ETAPAS.length;k++){v.etapas[k]=d;(v.aprox=v.aprox||{})[k]=1}}while(v.etapas.length<ETAPAS.length)v.etapas.push(false);(window._migd=window._migd||[]).push(v.id)}
+if(v.etapas&&v.etapas.length<ETAPAS.length){const n0=v.etapas.length;const ap=(n0<=12?[0,1,2,3,4,5,6,7,8,9,10,11]:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]).filter(i=>i!==9||v.medicao==="SENSOR");if(ap.length&&ap.every(i=>v.etapas[i])){let mx="";v.etapas.forEach(x=>{if(typeof x==="string"&&x>mx)mx=x});const d=mx||new Date().toISOString().slice(0,10);for(let k=Math.max(n0,12);k<ETAPAS.length;k++){if(k===17&&v.medicao!=="SENSOR")continue;v.etapas[k]=d;(v.aprox=v.aprox||{})[k]=1}}while(v.etapas.length<ETAPAS.length)v.etapas.push(false);(window._migd=window._migd||[]).push(v.id)}
 if(v.es&&v.etapas)Object.keys(v.es).forEach(k=>{const e=v.es[k];if(e&&e.s&&!v.etapas[k]){const d=new Date(e.s);if(!isNaN(d)){v.etapas[k]=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}}});return v};
 db.forEach(mig);SEED.forEach(mig);
-const PZ0=[5,10,15,15,20,22,25,25,25,25,28,28,3,8,12,18,30];
+const PZ0=[5,10,15,15,20,22,25,25,25,25,28,28,3,8,12,18,30,3];
 let prazos=PZ0.slice();try{const p=JSON.parse(localStorage.getItem("appPai.prazos.v1")||"null");if(Array.isArray(p)){if(p.length===11)p.splice(9,0,25);if(p.length>=12&&p.length<=PZ0.length){while(p.length<PZ0.length)p.push(PZ0[p.length]);prazos=p}}}catch(e){}
 let meta={total:0};try{meta=JSON.parse(localStorage.getItem("appPai.meta.v1")||"{\"total\":0}")}catch(e){}
 (function(){let done=false;try{done=localStorage.getItem(KEY+".seed")==="1"}catch(e){}
@@ -108,7 +108,7 @@ const TELAS_INST=["proc","lista","detalhe","etapas","dash"];
 const ACOES_INST=["ir","fst","fcp","abrir","voltar","etapa","etdata","notaadd","notadel","esin","esout","esundo","esfix","notaedit","notaok","pdver","mx","fdt","f","fes","fin","pproc","dentro","pend","limpar","entrar","sair","syncnow","perfilretry","diag"];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hoje=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const STQ=9;const aplica=(v,i)=>i!==STQ||v.medicao==="SENSOR";const aplic=v=>ORD.filter(i=>aplica(v,i));
+const STQ=9;const aplica=(v,i)=>(i!==STQ&&i!==17)||v.medicao==="SENSOR";const aplic=v=>ORD.filter(i=>aplica(v,i));
 const falta=v=>aplic(v).filter(i=>!v.etapas[i]);
 const prog=v=>{const a=aplic(v);return Math.round(a.filter(i=>v.etapas[i]).length/a.length*100)};
 const atras=v=>v.data&&v.data<hoje()&&prog(v)<100;
@@ -125,7 +125,7 @@ const aguardEm=(v,k)=>{const a=aguard(v);return !!a&&a.o===k};
 const noPatio=v=>{const a=aguard(v);return !!a&&a.o==="p"};
 function setLocal(v,k,o){if(o===undefined||o===null||o===""){delete v.local;return}v.local={o:o==="p"?"p":+o,de:k,t:new Date().toISOString()}}
 const localTxt=v=>{const a=aguard(v);return !a?"":a.o==="p"?"Pátio matriz":"Aguardando "+ETAPAS[a.o]};
-const DESTS={7:{m:"Borracharia matriz",b:"BJ Pneus"},14:{v:"Pintura Vaguinho",n:"Pintura Nelsinho",h:"Pintura BH Funilaria",c:"Pintura Carlão"},4:{t:"Implementadora Tancar",b:"Implementadora Bom Jesus",c:"Implementadora Canção"}};const DEST=DESTS[7];let DESTP=null;const pedeDest=(v,k)=>DESTS[k]&&esOn(k)&&!v.etapas[k]&&!inProc(v,k);const destTxt=(v,k)=>{const e=v.es&&v.es[k];return e&&e.d&&DESTS[k]&&DESTS[k][e.d]||""};
+const DESTS={7:{m:"Borracharia matriz",b:"BJ Pneus"},14:{v:"Pintura Vaguinho",n:"Pintura Nelsinho",h:"Pintura BH Funilaria",c:"Pintura Carlão"},4:{t:"Implementadora Tancar",b:"Implementadora Bom Jesus",c:"Implementadora Canção"},17:{d:"Damasceno",r:"RR Manutenção"}};const DEST=DESTS[7];let DESTP=null;const pedeDest=(v,k)=>DESTS[k]&&esOn(k)&&!v.etapas[k]&&!inProc(v,k);const destTxt=(v,k)=>{const e=v.es&&v.es[k];return e&&e.d&&DESTS[k]&&DESTS[k][e.d]||""};
 function esEntrada(v,k,d){delete v.local;v.es=v.es||{};v.es[k]={e:new Date().toISOString()};d=d||DESTP;if(DESTS[k]&&DESTS[k][d])v.es[k].d=d}
 function esSaida(v,k){const e=esv(v,k);if(!e||!e.e)return false;e.s=new Date().toISOString();if(SS&&SS.email)e.qs=SS.email;else delete e.qs;setEt(v,k,loc(e.s).slice(0,10));return true}
 function esDesfaz(v,k){const e=esv(v,k);if(!e)return;if(e.s){delete e.s;delete e.qs;setEt(v,k,false);if(v.local&&v.local.de===k)delete v.local}else delete v.es[k];if(v.es&&!Object.keys(v.es).length)delete v.es}
@@ -284,7 +284,7 @@ ${sd?`<p style="font-size:13px;color:var(--cz);margin:-4px 0 8px">${sd} veículo
 <h2>Prioridade de atenção</h2>${urg.length?urg.map(card).join(""):`<div class="empty">Nenhum caminhão pendente.<br>Toque em <b>+ Novo</b> para cadastrar.</div>`}
 <h2>Em preparação por data de liberação</h2><p style="font-size:13px;color:var(--cz);margin:0 0 6px">${n-lib} veículos em preparação. Toque para ver a lista.</p>${porData()}
 ${dentroUI()}</main>`+nav()}
-const CURTO=["Doc.","ANP","CETEM","Tacógrafo","Implem.","Oficina","Adesivo","Borracharia","Sensor","S. Tanque","Lavador","Rastreador","Concession.","Encurt.","Pintura","Vistoria","Liberação"];
+const CURTO=["Doc.","ANP","CETEM","Tacógrafo","Implem.","Oficina","Adesivo","Borracharia","Sensor","S. Tanque","Lavador","Rastreador","Concession.","Encurt.","Pintura","Vistoria","Liberação","Trava"];
 function matriz(){const g=(S.mx||[]).map(id=>db.find(v=>v.id===id)).filter(Boolean);
 const nm={ns:"Não iniciados",em:"Em andamento",at:"Atrasados"}[S.fx]||"Em preparação";
 return hdr(S.fdt==="sem"?"Sem data de liberação":"Liberação "+fdata(S.fdt),nm+" · "+g.length+" veículos",true)+`<main style="padding:10px 0 0"><p style="font-size:13px;color:var(--cz);margin:0 14px 8px">Toque 1 vez no quadrado para marcar a <b style="color:var(--az2)">entrada ▶</b> e 2 vezes para a <b style="color:#1d7a39">saída ✓</b>. <b>Segure o quadradinho apertado</b> para desfazer um passo (✓ volta para ▶, ▶ volta para vazio). <b style="color:var(--vm)">Vermelho com !</b> = pendência nas observações. Todo toque pede confirmação (Sim/Não). Deslize para o lado para ver todos os processos.</p>
@@ -374,7 +374,7 @@ a.innerHTML=({lista,novo:form,detalhe,dash,backup,proc:procTela,metas:metasTela,
 const b=$("#busca");if(b){b.oninput=e=>{S.busca=e.target.value;const p=e.target.selectionStart;render();const n=$("#busca");n.focus();n.setSelectionRange(p,p)}}
 const xf=$("#xarq");if(xf)xf.onchange=e=>importarXls(e.target.files[0]);const f=$("#arq");if(f)f.onchange=async e=>{const t=await e.target.files[0].text();restaurar(t)}}
 const nz=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
-const ETRX=[/^documentacao/,/^anp/,/^cetem/,/^afericao|^tacografo/,/^implementacao$|^implementacao(?!dora)/,/^checklist|^oficina/,/^adesiv/,/^borrach/,/^(inst)?sensormaneco|^maneco/,/^sensor(de)?tanque|^stanque/,/^lavador/,/^(instalacao)?rastreador/,/^concession/,/^encurt/,/^pintura/,/^vistoria/];
+const ETRX=[/^documentacao/,/^anp/,/^cetem/,/^afericao|^tacografo/,/^implementacao$|^implementacao(?!dora)/,/^checklist|^oficina/,/^adesiv/,/^borrach/,/^(inst)?sensormaneco|^maneco/,/^sensor(de)?tanque|^stanque/,/^lavador/,/^(instalacao)?rastreador/,/^concession/,/^encurt/,/^pintura/,/^vistoria/,/(?!)/,/^trava/];
 const CAMPOS={chassi:/^chassi$/,frota:/^frota$/,placa:/^placa$/,prio:/^prioridade$/,marca:/^(marcadochassi|fabricantechassi|marca)$/,tipo:/^tipo$/,modelo:/^modelo$/,medicao:/^(tipodemedicao|sistemademedicao|medicao)$/,cc:/^ccentrega$/,ccPlan:/^ccplanejado$/,data:/^(dataliberacaoautomotivo|datadeentregaprevistaautomotiva|dataliberacao)$/,impl:/^implementadora$/};
 const dstr=x=>x instanceof Date&&!isNaN(x)?new Date(x.getTime()+12*36e5).toISOString().slice(0,10):"";
 const tcase=x=>String(x||"").trim().toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/\s(De|Do|Da)\s/g,m=>m.toLowerCase());
