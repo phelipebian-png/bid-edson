@@ -32,6 +32,10 @@ drop policy if exists "cada um gerencia seu push" on public.push_subs;
 create policy "cada um gerencia seu push" on public.push_subs for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+grant usage on schema public to authenticated;
+grant select on public.notificacoes to authenticated;
+grant select, insert, update, delete on public.push_subs to authenticated;
+
 -- Gatilho: compara o veículo antes/depois e registra o que mudou.
 create or replace function public.bid_notifica() returns trigger
 language plpgsql security definer set search_path = public, auth as $$
@@ -67,3 +71,21 @@ for each row when (old.dados is distinct from new.dados) execute function public
 -- DEPOIS de publicar a função bid-push (ver supabase/functions/bid-push/LEIA-ME.md):
 -- Supabase > Database > Webhooks > Create: tabela notificacoes, evento Insert,
 -- tipo "Supabase Edge Functions", função bid-push.
+
+-- Chama a função bid-push a cada notificação nova (usa pg_net; os Webhooks do Supabase não são necessários).
+create extension if not exists pg_net;
+create or replace function public.bid_push_chama() returns trigger
+language plpgsql security definer set search_path = public, net as $$
+begin
+  begin
+    perform net.http_post(
+      url := 'https://vxmedmrsbtxgkalgjpxj.supabase.co/functions/v1/bid-push',
+      headers := '{"Content-Type":"application/json"}'::jsonb,
+      body := jsonb_build_object('record', to_jsonb(new)));
+  exception when others then null;
+  end;
+  return new;
+end $$;
+drop trigger if exists notificacoes_push on public.notificacoes;
+create trigger notificacoes_push after insert on public.notificacoes
+for each row execute function public.bid_push_chama();
